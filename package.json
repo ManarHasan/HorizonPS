@@ -1,0 +1,38 @@
+{
+  "name": "hrms-lite-ats-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-tenant HRMS Lite with ATS and local AI hiring assistant.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:api": "npm run start:dev -w @horizonps/api",
+    "dev:web": "npm run dev -w @horizonps/web",
+    "build": "npm run build -w @horizonps/shared && npm run build -w @horizonps/api && npm run build -w @horizonps/web",
+    "typecheck": "npm run lint -w @horizonps/shared && npm run lint -w @horizonps/api && npm run lint -w @horizonps/web",
+    "lint": "npm run typecheck",
+    "test": "npm run test -w @horizonps/api",
+    "check": "npm run prisma:validate && npm run prisma:generate && npm run typecheck && npm run test && npm run build",
+    "prisma:validate": "npm run prisma:validate -w @horizonps/api",
+    "prisma:generate": "npm run prisma:generate -w @horizonps/api",
+    "prisma:migrate": "npm run prisma:migrate -w @horizonps/api",
+    "prisma:seed": "npm run prisma:seed -w @horizonps/api",
+    "db:up": "docker compose -f infra/docker-compose.yml up -d postgres redis minio",
+    "db:migrate": "npm run prisma:migrate",
+    "db:seed": "npm run prisma:seed",
+    "db:verify-seed": "npm run db:verify-seed -w @horizonps/api",
+    "backup:local": "powershell -ExecutionPolicy Bypass -File scripts/backup-local.ps1",
+    "docker:up": "docker compose -f infra/docker-compose.yml up --build",
+    "docker:down": "docker compose -f infra/docker-compose.yml down"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2",
+    "typescript": "^5.7.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,16 @@
+node_modules/
+dist/
+build/
+.turbo/
+.cache/
+coverage/
+.env
+.env.*
+!.env.example
+uploads/
+generated-reports/
+backups/
+*.log
+apps/api/prisma/migrations/*/migration_lock.toml
+
+*.tsbuildinfo

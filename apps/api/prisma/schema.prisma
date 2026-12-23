@@ -1,0 +1,1107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PLATFORM_ADMIN
+  OWNER
+  HR_ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum CompanyStatus {
+  ACTIVE
+  SUSPENDED
+  PILOT
+  INACTIVE
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DISABLED
+}
+
+enum EmploymentStatus {
+  ACTIVE
+  INACTIVE
+  ON_LEAVE
+  TERMINATED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  ON_LEAVE
+  HOLIDAY
+  MISSING_CHECKOUT
+  WEEKEND
+}
+
+enum LeaveRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum JobStatus {
+  DRAFT
+  PUBLISHED
+  CLOSED
+}
+
+enum CandidateStage {
+  APPLIED
+  AI_REVIEWED
+  SHORTLISTED
+  PHONE_SCREEN
+  TECHNICAL_INTERVIEW
+  FINAL_INTERVIEW
+  OFFER
+  HIRED
+  REJECTED
+}
+
+enum FileOwnerType {
+  EMPLOYEE
+  CANDIDATE
+  REPORT
+  SUPPORT_TICKET
+}
+
+enum AuthTokenType {
+  REFRESH
+  INVITE
+  PASSWORD_RESET
+}
+
+enum AttendanceEntrySource {
+  MANUAL
+  CLOCK
+}
+
+enum OfficeValidationStatus {
+  NOT_REQUIRED
+  VALID
+  OUTSIDE_RADIUS
+  NO_LOCATION
+  NO_ASSIGNED_OFFICE
+  IP_MISMATCH
+  OFFICE_INACTIVE
+}
+
+enum OrgUnitStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum LegalReviewStatus {
+  DRAFT
+  NEEDS_REVIEW
+  REVIEWED
+}
+
+enum HolidayType {
+  PUBLIC
+  RELIGIOUS
+  COMPANY
+  BANK
+}
+
+enum PayrollRunStatus {
+  DRAFT
+  CALCULATED
+  REVIEWED
+  APPROVED
+  LOCKED
+}
+
+enum PayrollLineItemType {
+  EARNING
+  DEDUCTION
+  TAX
+  ADJUSTMENT
+  INFO
+}
+
+enum PayrollAdjustmentType {
+  ADDITION
+  DEDUCTION
+}
+
+enum ReportTemplate {
+  ATTENDANCE
+  LATENESS_ABSENCE
+  LEAVE_BALANCE
+  PAYROLL_SUMMARY
+  EMPLOYEE_DIRECTORY
+  HOLIDAY_IMPACT
+}
+
+enum SupportCategory {
+  GENERAL
+  TECHNICAL
+  PAYROLL
+  ATTENDANCE
+  WHATSAPP
+  IMPLEMENTATION
+}
+
+enum SupportPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum SupportStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_ON_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum WhatsAppProvider {
+  SANDBOX
+  META
+  TWILIO
+  THREESIXTYDIALOG
+}
+
+enum WhatsAppTemplateCategory {
+  SUPPORT
+  CANDIDATE
+  INTERVIEW
+  LEAVE
+  PAYROLL
+  ATTENDANCE
+}
+
+enum WhatsAppMessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+  INBOUND
+}
+
+enum ImplementationStepKey {
+  COMPANY_PROFILE
+  DEPARTMENTS
+  BRANCHES_OFFICES
+  EMPLOYEES
+  SCHEDULES
+  HOLIDAYS
+  LEAVE_POLICY
+  PAYROLL_RULES
+  WHATSAPP_CONFIG
+  REPORTS
+  SUPPORT
+}
+
+enum ImplementationStepStatus {
+  NOT_STARTED
+  NEEDS_REVIEW
+  COMPLETE
+  BLOCKED
+}
+
+enum ImportType {
+  EMPLOYEES
+  DEPARTMENTS
+  BRANCHES_OFFICES
+  HOLIDAYS
+  PAYROLL_OPENING_BALANCES
+}
+
+enum ImportBatchStatus {
+  DRAFT
+  VALIDATED
+  COMMITTED
+  FAILED
+  CANCELLED
+}
+
+model Company {
+  id             String        @id @default(uuid())
+  name           String
+  logoUrl        String?
+  language       String        @default("en")
+  timezone       String        @default("Asia/Jerusalem")
+  workingDays    Int[]         @default([1, 2, 3, 4, 5])
+  weekendDays    Int[]         @default([6, 0])
+  startTime      String        @default("08:00")
+  endTime        String        @default("16:00")
+  gracePeriodMin Int           @default(10)
+  manualTimesheetEnabled Boolean @default(false)
+  status         CompanyStatus @default(PILOT)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  users          User[]
+  employees      Employee[]
+  departments    Department[]
+  branches       Branch[]
+  jobs           Job[]
+  candidates     Candidate[]
+  attendance     AttendanceRecord[]
+  attendanceTimeEntries AttendanceTimeEntry[]
+  leaveTypes     LeaveType[]
+  leaveRequests  LeaveRequest[]
+  notifications  Notification[]
+  laborPolicies   LaborPolicy[]
+  holidays        CompanyHoliday[]
+  payrollPeriods  PayrollPeriod[]
+  payrollRuns     PayrollRun[]
+  payrollRuleSets PayrollRuleSet[]
+  payrollAdjustments PayrollAdjustment[]
+  reportDefinitions ReportDefinition[]
+  supportTickets SupportTicket[]
+  whatsAppProviderConfigs WhatsAppProviderConfig[]
+  whatsAppTemplates WhatsAppTemplate[]
+  whatsAppConsents WhatsAppConsent[]
+  whatsAppMessages WhatsAppMessage[]
+  implementationSteps ImplementationStep[]
+  importBatches ImportBatch[]
+  auditLogs       AuditLog[]
+}
+
+model ImplementationStep {
+  id              String                   @id @default(uuid())
+  companyId       String
+  stepKey         ImplementationStepKey
+  autoStatus      ImplementationStepStatus @default(NOT_STARTED)
+  manualStatus    ImplementationStepStatus?
+  effectiveStatus ImplementationStepStatus @default(NOT_STARTED)
+  notes           String?
+  metadata        Json?
+  completedAt     DateTime?
+  completedById   String?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, stepKey])
+  @@index([companyId, effectiveStatus])
+}
+
+model ImportBatch {
+  id            String            @id @default(uuid())
+  companyId     String
+  type          ImportType
+  status        ImportBatchStatus @default(DRAFT)
+  sourceFileName String?
+  language      String            @default("en")
+  previewRows   Json?
+  errorRows     Json?
+  validRowCount Int               @default(0)
+  errorRowCount Int               @default(0)
+  createdById   String
+  committedById String?
+  committedAt   DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, type])
+  @@index([companyId, status])
+}
+
+model SupportTicket {
+  id             String          @id @default(uuid())
+  companyId      String
+  requesterUserId String
+  requesterEmployeeId String?
+  category       SupportCategory @default(GENERAL)
+  priority       SupportPriority @default(NORMAL)
+  status         SupportStatus   @default(OPEN)
+  assigneeUserId String?
+  subject        String
+  description    String
+  metadata       Json?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  resolvedAt     DateTime?
+  closedAt       DateTime?
+
+  company Company @relation(fields: [companyId], references: [id])
+  notes SupportTicketNote[]
+  attachments SupportTicketAttachment[]
+
+  @@index([companyId, status])
+  @@index([requesterUserId])
+}
+
+model SupportTicketNote {
+  id          String   @id @default(uuid())
+  ticketId    String
+  authorUserId String
+  body        String
+  internal    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id])
+
+  @@index([ticketId, createdAt])
+}
+
+model SupportTicketAttachment {
+  id        String   @id @default(uuid())
+  ticketId  String
+  fileId    String
+  createdAt DateTime @default(now())
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id])
+
+  @@unique([ticketId, fileId])
+}
+
+model WhatsAppProviderConfig {
+  id                 String           @id @default(uuid())
+  companyId          String
+  provider           WhatsAppProvider @default(SANDBOX)
+  enabled            Boolean          @default(false)
+  sandbox            Boolean          @default(true)
+  phoneNumberId      String?
+  senderId           String?
+  webhookVerifyToken String?
+  credentialJson     Json?
+  defaultLanguage    String           @default("en")
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, provider])
+}
+
+model WhatsAppTemplate {
+  id                   String                  @id @default(uuid())
+  companyId            String
+  key                  String
+  category             WhatsAppTemplateCategory
+  language             String
+  providerTemplateName String
+  bodyPreview          String
+  variables            String[]                @default([])
+  approved             Boolean                 @default(false)
+  active               Boolean                 @default(true)
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+  messages WhatsAppMessage[]
+
+  @@unique([companyId, key, language])
+  @@index([companyId, category])
+}
+
+model WhatsAppConsent {
+  id          String   @id @default(uuid())
+  companyId   String
+  phone       String
+  source      String
+  optedIn     Boolean  @default(false)
+  optedInAt   DateTime?
+  optedOutAt  DateTime?
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, phone])
+}
+
+model WhatsAppMessage {
+  id              String                @id @default(uuid())
+  companyId       String
+  templateId      String?
+  recipientPhone  String
+  language        String
+  variables       Json?
+  provider        WhatsAppProvider      @default(SANDBOX)
+  providerMessageId String?
+  status          WhatsAppMessageStatus @default(QUEUED)
+  failureReason   String?
+  relatedEntityType String?
+  relatedEntityId String?
+  createdById     String?
+  sentAt          DateTime?
+  deliveredAt     DateTime?
+  readAt          DateTime?
+  failedAt        DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+  template WhatsAppTemplate? @relation(fields: [templateId], references: [id])
+
+  @@index([companyId, recipientPhone])
+  @@index([providerMessageId])
+}
+
+model ReportDefinition {
+  id          String         @id @default(uuid())
+  companyId   String
+  name        String
+  description String?
+  template    ReportTemplate
+  filters     Json?
+  columns     Json?
+  sort        Json?
+  language    String         @default("en")
+  createdById String
+  updatedById String?
+  archivedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, template])
+  @@index([companyId, archivedAt])
+}
+
+model LaborPolicy {
+  id                      String            @id @default(uuid())
+  companyId               String
+  effectiveFrom           DateTime
+  weeklyHours             Int               @default(45)
+  defaultDailyMinutes     Int               @default(480)
+  weekendDays             Int[]             @default([6, 0])
+  annualLeaveDays         Decimal           @default(14)
+  sickLeavePaidDays       Decimal           @default(14)
+  sickLeaveHalfPaidDays   Decimal           @default(14)
+  holidaysPaid            Boolean           @default(true)
+  excludeHolidaysFromLeave Boolean          @default(true)
+  ramadanNotes            String?
+  seasonalNotes           String?
+  legalReviewStatus       LegalReviewStatus @default(NEEDS_REVIEW)
+  legalReviewNotes        String?
+  createdAt               DateTime          @default(now())
+  updatedAt               DateTime          @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, effectiveFrom])
+}
+
+model CompanyHoliday {
+  id          String      @id @default(uuid())
+  companyId   String
+  date        DateTime
+  year        Int
+  nameEn      String
+  nameAr      String
+  type        HolidayType @default(PUBLIC)
+  observed    Boolean     @default(true)
+  optional    Boolean     @default(false)
+  active      Boolean     @default(true)
+  sourceNotes String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, date, nameEn])
+  @@index([companyId, date])
+  @@index([companyId, year])
+}
+
+model PayrollPeriod {
+  id          String   @id @default(uuid())
+  companyId   String
+  month       String
+  periodStart DateTime
+  periodEnd   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+  runs    PayrollRun[]
+  adjustments PayrollAdjustment[]
+
+  @@unique([companyId, month])
+  @@index([companyId, periodStart, periodEnd])
+}
+
+model PayrollRuleSet {
+  id                       String            @id @default(uuid())
+  companyId                String
+  name                     String
+  currency                 String            @default("ILS")
+  effectiveFrom            DateTime
+  monthlyProrationDays     Int               @default(30)
+  absenceDeductionEnabled  Boolean           @default(true)
+  lateDeductionEnabled     Boolean           @default(true)
+  overtimeEnabled          Boolean           @default(false)
+  legalReviewStatus        LegalReviewStatus @default(NEEDS_REVIEW)
+  legalReviewNotes         String?
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+  taxBrackets PayrollTaxBracket[]
+  runs PayrollRun[]
+
+  @@index([companyId, effectiveFrom])
+}
+
+model PayrollTaxBracket {
+  id              String   @id @default(uuid())
+  ruleSetId       String
+  minAnnualIncome Decimal
+  maxAnnualIncome Decimal?
+  ratePercent     Decimal
+  sortOrder       Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  ruleSet PayrollRuleSet @relation(fields: [ruleSetId], references: [id])
+
+  @@index([ruleSetId, sortOrder])
+}
+
+model PayrollRun {
+  id             String           @id @default(uuid())
+  companyId      String
+  periodId       String
+  ruleSetId      String
+  status         PayrollRunStatus @default(DRAFT)
+  currency       String
+  calculatedAt   DateTime?
+  calculatedById String?
+  reviewedAt     DateTime?
+  reviewedById   String?
+  approvedAt     DateTime?
+  approvedById   String?
+  lockedAt       DateTime?
+  lockedById     String?
+  totalGross     Decimal          @default(0)
+  totalTax       Decimal          @default(0)
+  totalDeductions Decimal         @default(0)
+  totalNet       Decimal          @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+  period PayrollPeriod @relation(fields: [periodId], references: [id])
+  ruleSet PayrollRuleSet @relation(fields: [ruleSetId], references: [id])
+  employeeSnapshots PayrollEmployeeSnapshot[]
+  adjustments PayrollAdjustment[]
+
+  @@unique([companyId, periodId])
+  @@index([companyId, status])
+}
+
+model PayrollEmployeeSnapshot {
+  id                    String   @id @default(uuid())
+  runId                 String
+  companyId             String
+  employeeId            String
+  employeeName          String
+  employeeEmail         String
+  departmentName        String?
+  branchName            String?
+  jobTitle              String
+  monthlySalary         Decimal
+  currency              String
+  workingDays           Int      @default(0)
+  paidLeaveDays         Decimal  @default(0)
+  holidayDays           Int      @default(0)
+  absenceDays           Decimal  @default(0)
+  lateMinutes           Int      @default(0)
+  grossPay              Decimal  @default(0)
+  taxableGross          Decimal  @default(0)
+  pitDeduction          Decimal  @default(0)
+  otherDeductions       Decimal  @default(0)
+  manualAdditions       Decimal  @default(0)
+  netPay                Decimal  @default(0)
+  sourceSnapshot        Json?
+  createdAt             DateTime @default(now())
+
+  run PayrollRun @relation(fields: [runId], references: [id])
+  lineItems PayrollLineItem[]
+  payslip Payslip?
+
+  @@unique([runId, employeeId])
+  @@index([companyId, employeeId])
+}
+
+model PayrollLineItem {
+  id         String              @id @default(uuid())
+  snapshotId String
+  type       PayrollLineItemType
+  code       String
+  labelEn    String
+  labelAr    String?
+  amount     Decimal
+  metadata   Json?
+  createdAt  DateTime            @default(now())
+
+  snapshot PayrollEmployeeSnapshot @relation(fields: [snapshotId], references: [id])
+
+  @@index([snapshotId, type])
+}
+
+model Payslip {
+  id          String   @id @default(uuid())
+  companyId   String
+  runId       String
+  snapshotId  String   @unique
+  employeeId  String
+  currency    String
+  grossPay    Decimal
+  netPay      Decimal
+  issuedAt    DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  snapshot PayrollEmployeeSnapshot @relation(fields: [snapshotId], references: [id])
+
+  @@index([companyId, employeeId])
+  @@index([runId])
+}
+
+model PayrollAdjustment {
+  id          String                @id @default(uuid())
+  companyId   String
+  runId       String
+  periodId    String
+  employeeId  String
+  type        PayrollAdjustmentType
+  amount      Decimal
+  reason      String
+  createdById String
+  createdAt   DateTime              @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+  run PayrollRun @relation(fields: [runId], references: [id])
+  period PayrollPeriod @relation(fields: [periodId], references: [id])
+
+  @@index([companyId, runId])
+  @@index([employeeId])
+}
+
+model User {
+  id           String     @id @default(uuid())
+  companyId    String?
+  employeeId   String?    @unique
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         UserRole
+  status       UserStatus @default(ACTIVE)
+  lastLoginAt  DateTime?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  company       Company?       @relation(fields: [companyId], references: [id])
+  employee      Employee?      @relation("EmployeeUser", fields: [employeeId], references: [id])
+  authoredNotes CandidateNote[]
+  auditLogs     AuditLog[]
+  authTokens    AuthToken[]    @relation("AuthTokenUser")
+  createdTokens AuthToken[]    @relation("AuthTokenCreator")
+
+  @@index([companyId])
+  @@index([email])
+}
+
+model AuthToken {
+  id          String        @id @default(uuid())
+  userId      String
+  companyId   String?
+  type        AuthTokenType
+  tokenHash   String        @unique
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  revokedAt   DateTime?
+  createdById String?
+  metadata    Json?
+  createdAt   DateTime      @default(now())
+
+  user      User  @relation("AuthTokenUser", fields: [userId], references: [id])
+  createdBy User? @relation("AuthTokenCreator", fields: [createdById], references: [id])
+
+  @@index([userId, type])
+  @@index([companyId])
+  @@index([expiresAt])
+}
+
+model Department {
+  id        String   @id @default(uuid())
+  companyId String
+  name      String
+  managerId String?
+  status    OrgUnitStatus @default(ACTIVE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company   Company   @relation(fields: [companyId], references: [id])
+  manager   Employee?  @relation("DepartmentManager", fields: [managerId], references: [id])
+  employees Employee[]
+  jobs      Job[]
+
+  @@unique([companyId, name])
+  @@index([companyId])
+}
+
+model Branch {
+  id                          String   @id @default(uuid())
+  companyId                   String
+  name                        String
+  city                        String?
+  address                     String?
+  isPhysicalOffice            Boolean  @default(false)
+  latitude                    Decimal?
+  longitude                   Decimal?
+  allowedRadiusMeters         Int      @default(150)
+  allowedIpCidrs              String[] @default([])
+  wifiHints                   String[] @default([])
+  attendanceValidationEnabled Boolean  @default(false)
+  status                      OrgUnitStatus @default(ACTIVE)
+  createdAt                   DateTime @default(now())
+  updatedAt                   DateTime @updatedAt
+
+  company   Company    @relation(fields: [companyId], references: [id])
+  employees Employee[]
+
+  @@unique([companyId, name])
+}
+
+model Employee {
+  id              String           @id @default(uuid())
+  companyId       String
+  userId          String?
+  name            String
+  email           String
+  phone           String?
+  jobTitle        String
+  departmentId    String?
+  branchId        String?
+  managerId       String?
+  startDate       DateTime
+  salaryOptional  Decimal?
+  status          EmploymentStatus @default(ACTIVE)
+  leaveBalance    Decimal          @default(14)
+  emergencyName   String?
+  emergencyPhone  String?
+  agreedDailyMinutes Int       @default(480)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  company         Company            @relation(fields: [companyId], references: [id])
+  account         User?              @relation("EmployeeUser")
+  department      Department?        @relation(fields: [departmentId], references: [id])
+  branch          Branch?            @relation(fields: [branchId], references: [id])
+  manager         Employee?          @relation("EmployeeManager", fields: [managerId], references: [id])
+  directReports   Employee[]         @relation("EmployeeManager")
+  managedDepts    Department[]       @relation("DepartmentManager")
+  attendance      AttendanceRecord[]
+  attendanceTimeEntries AttendanceTimeEntry[]
+  leaveRequests   LeaveRequest[]
+  balanceAdjusts  LeaveBalanceAdjustment[]
+
+  @@unique([companyId, email])
+  @@index([companyId])
+  @@index([departmentId])
+  @@index([managerId])
+}
+
+model AttendanceTimeEntry {
+  id          String                @id @default(uuid())
+  companyId   String
+  employeeId  String
+  date        DateTime
+  workStart   DateTime
+  workEnd     DateTime
+  breakStart  DateTime?
+  breakEnd    DateTime?
+  netMinutes  Int
+  comment     String?
+  source      AttendanceEntrySource @default(MANUAL)
+  createdById String?
+  updatedById String?
+  createdAt   DateTime              @default(now())
+  updatedAt   DateTime              @updatedAt
+
+  company  Company  @relation(fields: [companyId], references: [id])
+  employee Employee @relation(fields: [employeeId], references: [id])
+
+  @@index([companyId, date])
+  @@index([employeeId, date])
+}
+
+model AttendanceRecord {
+  id                     String                 @id @default(uuid())
+  companyId              String
+  employeeId             String
+  date                   DateTime
+  checkIn                DateTime?
+  checkOut               DateTime?
+  status                 AttendanceStatus
+  workedHours            Decimal?
+  lateMinutes            Int                    @default(0)
+  officeValidationStatus OfficeValidationStatus @default(NOT_REQUIRED)
+  officeDistanceMeters   Decimal?
+  officeIpMatched        Boolean?
+  officeCheckContext     Json?
+  officeExceptionReason  String?
+  manualEditReason       String?
+  editedById             String?
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+
+  company    Company    @relation(fields: [companyId], references: [id])
+  employee   Employee   @relation(fields: [employeeId], references: [id])
+  corrections AttendanceCorrectionAudit[]
+
+  @@unique([employeeId, date])
+  @@index([companyId, date])
+}
+
+model AttendanceCorrectionAudit {
+  id                 String   @id @default(uuid())
+  attendanceRecordId String
+  editedById         String
+  reason             String
+  beforeJson         Json
+  afterJson          Json
+  createdAt          DateTime @default(now())
+
+  attendanceRecord AttendanceRecord @relation(fields: [attendanceRecordId], references: [id])
+}
+
+model LeaveType {
+  id                 String   @id @default(uuid())
+  companyId          String
+  name               String
+  affectsBalance     Boolean  @default(true)
+  defaultAnnualDays  Decimal?
+  requiresAttachment Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id])
+  requests LeaveRequest[]
+
+  @@unique([companyId, name])
+}
+
+model LeaveRequest {
+  id              String             @id @default(uuid())
+  companyId       String
+  employeeId      String
+  leaveTypeId     String
+  startDate       DateTime
+  endDate         DateTime
+  numberOfDays    Decimal
+  reason          String
+  status          LeaveRequestStatus @default(PENDING)
+  approvedById    String?
+  rejectionReason String?
+  attachmentFileId String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  company   Company   @relation(fields: [companyId], references: [id])
+  employee  Employee  @relation(fields: [employeeId], references: [id])
+  leaveType LeaveType @relation(fields: [leaveTypeId], references: [id])
+
+  @@index([companyId, status])
+  @@index([employeeId])
+}
+
+model LeaveBalanceAdjustment {
+  id          String   @id @default(uuid())
+  employeeId  String
+  adjustedById String
+  days        Decimal
+  reason      String
+  createdAt   DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id])
+}
+
+model Job {
+  id                String    @id @default(uuid())
+  companyId         String
+  departmentId      String?
+  title             String
+  location          String?
+  jobType           String
+  description       String
+  requirements      String
+  salaryMinOptional Decimal?
+  salaryMaxOptional Decimal?
+  status            JobStatus @default(DRAFT)
+  publicSlug        String    @unique
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  company            Company             @relation(fields: [companyId], references: [id])
+  department         Department?         @relation(fields: [departmentId], references: [id])
+  candidates         Candidate[]
+  screeningQuestions ScreeningQuestion[]
+
+  @@index([companyId, status])
+}
+
+model ScreeningQuestion {
+  id        String   @id @default(uuid())
+  jobId     String
+  label     String
+  type      String
+  options   String[] @default([])
+  required  Boolean  @default(false)
+  sortOrder Int      @default(0)
+
+  job     Job               @relation(fields: [jobId], references: [id])
+  answers CandidateAnswer[]
+}
+
+model Candidate {
+  id              String         @id @default(uuid())
+  companyId       String
+  jobId           String
+  name            String
+  email           String
+  phone           String
+  city            String?
+  cvFileId        String?
+  cvText          String?
+  linkedinUrl     String?
+  githubUrl       String?
+  portfolioUrl    String?
+  expectedSalary  Decimal?
+  availability    String?
+  stage           CandidateStage @default(APPLIED)
+  rejectionReason String?
+  hiredEmployeeId String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+
+  company      Company                 @relation(fields: [companyId], references: [id])
+  job          Job                     @relation(fields: [jobId], references: [id])
+  answers      CandidateAnswer[]
+  notes        CandidateNote[]
+  stageHistory CandidateStageHistory[]
+  aiReviews    AiCandidateReview[]
+
+  @@unique([jobId, email])
+  @@index([companyId, stage])
+  @@index([jobId])
+}
+
+model CandidateAnswer {
+  id          String @id @default(uuid())
+  candidateId String
+  questionId  String
+  answer      String
+
+  candidate Candidate         @relation(fields: [candidateId], references: [id])
+  question  ScreeningQuestion @relation(fields: [questionId], references: [id])
+}
+
+model CandidateNote {
+  id          String   @id @default(uuid())
+  candidateId String
+  authorId    String
+  note        String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  candidate Candidate @relation(fields: [candidateId], references: [id])
+  author    User      @relation(fields: [authorId], references: [id])
+}
+
+model CandidateStageHistory {
+  id          String         @id @default(uuid())
+  candidateId String
+  fromStage   CandidateStage?
+  toStage     CandidateStage
+  changedById String?
+  createdAt   DateTime       @default(now())
+
+  candidate Candidate @relation(fields: [candidateId], references: [id])
+}
+
+model FileObject {
+  id           String        @id @default(uuid())
+  companyId    String?
+  ownerType    FileOwnerType
+  ownerId      String?
+  bucket       String
+  objectKey    String
+  fileName     String
+  contentType  String
+  sizeBytes    Int
+  createdById  String?
+  createdAt    DateTime      @default(now())
+
+  @@index([companyId])
+  @@index([ownerType, ownerId])
+}
+
+model AiCandidateReview {
+  id               String   @id @default(uuid())
+  candidateId       String
+  model             String
+  status            String   @default("PENDING")
+  score             Int?
+  summary           String?
+  skills            String[] @default([])
+  explanation       String?
+  interviewQuestions Json?
+  redFlags          String[] @default([])
+  hiddenByHr        Boolean  @default(false)
+  errorMessage      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  candidate Candidate @relation(fields: [candidateId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  companyId String
+  userId    String
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, userId, readAt])
+}
+
+model AuditLog {
+  id          String   @id @default(uuid())
+  companyId   String?
+  actorUserId String?
+  action      String
+  entityType  String
+  entityId    String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  company Company? @relation(fields: [companyId], references: [id])
+  actor   User?    @relation(fields: [actorUserId], references: [id])
+
+  @@index([companyId, createdAt])
+  @@index([action])
+}
