@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DataPanel } from "../components/data-panel";
 import { api, unwrap } from "../api/client";
+import { fetchAllEmployees } from "../api/employees";
 import { useEnumLabel } from "../i18n/translation";
 import { languageLabels, supportedLanguages } from "../i18n/types";
 
@@ -14,7 +15,7 @@ export function SettingsPage() {
   const [editingHoliday, setEditingHoliday] = useState<any | null>(null);
   const [editingBranch, setEditingBranch] = useState<any | null>(null);
   const company = useQuery({ queryKey: ["company"], queryFn: async () => unwrap<any>(await api.get("/company")) });
-  const employees = useQuery({ queryKey: ["employees", "all"], queryFn: async () => unwrap<any>(await api.get("/employees?limit=100")) });
+  const employees = useQuery({ queryKey: ["employees", "all"], queryFn: () => fetchAllEmployees() });
   const departments = useQuery({ queryKey: ["departments"], queryFn: async () => unwrap<any[]>(await api.get("/company/departments")) });
   const branches = useQuery({ queryKey: ["branches"], queryFn: async () => unwrap<any[]>(await api.get("/company/branches")) });
   const laborPolicy = useQuery({ queryKey: ["labor-policy"], queryFn: async () => unwrap<any>(await api.get("/policies/labor")) });
@@ -220,7 +221,7 @@ export function SettingsPage() {
           <TextField name="name" label={t("settings.departmentName")} size="small" required />
           <TextField name="managerId" label={t("common.manager")} size="small" select sx={{ minWidth: 220 }} defaultValue="">
             <MenuItem value="">{t("settings.noManager")}</MenuItem>
-            {(employees.data?.data ?? []).map((employee: any) => <MenuItem key={employee.id} value={employee.id}>{employee.name}</MenuItem>)}
+            {(employees.data ?? []).map((employee: any) => <MenuItem key={employee.id} value={employee.id}>{employee.name}</MenuItem>)}
           </TextField>
           <Button type="submit" variant="contained">{t("settings.addDepartment")}</Button>
         </Stack>

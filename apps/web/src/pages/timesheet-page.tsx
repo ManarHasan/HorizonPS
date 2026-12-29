@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useLocation } from "react-router-dom";
 import { api, unwrap } from "../api/client";
+import { fetchAllEmployees } from "../api/employees";
 import { DataPanel } from "../components/data-panel";
 import { useEnumLabel } from "../i18n/translation";
 import { useAuth } from "../state/auth";
@@ -48,10 +49,10 @@ export function TimesheetPage() {
 
   const employees = useQuery({
     queryKey: ["employees", "timesheet-picker"],
-    queryFn: async () => unwrap<any>(await api.get("/employees?limit=100")),
+    queryFn: () => fetchAllEmployees(),
     enabled: canSelectEmployee
   });
-  const employeeRows = employees.data?.data ?? [];
+  const employeeRows = employees.data ?? [];
 
   useEffect(() => {
     if (canSelectEmployee && !selectedEmployeeId && employeeRows.length) {

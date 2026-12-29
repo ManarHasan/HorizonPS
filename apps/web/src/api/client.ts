@@ -27,3 +27,13 @@ api.interceptors.response.use(
 export function unwrap<T>(response: { data: { data: T } }) {
   return response.data.data;
 }
+
+export type Paginated<T> = {
+  data: T[];
+  meta: { page: number; limit: number; total: number; totalPages: number };
+};
+
+// Paginated endpoints put `meta` beside `data`, so `unwrap` would discard it.
+export function unwrapPage<T>(response: { data: Paginated<T> }) {
+  return response.data;
+}

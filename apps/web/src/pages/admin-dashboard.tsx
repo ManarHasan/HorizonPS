@@ -3,11 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { DataPanel } from "../components/data-panel";
 import { StatGrid } from "../components/stat-grid";
-import { api, unwrap } from "../api/client";
+import { api, unwrap, unwrapPage } from "../api/client";
 
 export function AdminDashboard() {
   const { t } = useTranslation();
-  const employees = useQuery({ queryKey: ["employees"], queryFn: async () => unwrap<any>(await api.get("/employees")) });
+  const employees = useQuery({ queryKey: ["employees"], queryFn: async () => unwrapPage<any>(await api.get("/employees")) });
   const jobs = useQuery({ queryKey: ["jobs"], queryFn: async () => unwrap<any[]>(await api.get("/jobs")) });
   const candidates = useQuery({ queryKey: ["candidates"], queryFn: async () => unwrap<any[]>(await api.get("/candidates")) });
 

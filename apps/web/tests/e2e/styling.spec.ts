@@ -6,14 +6,18 @@ async function mockApp(page: Page, language: "en" | "ar" = "en") {
   await page.route("**/api/v1/**", async (route) => {
     const path = new URL(route.request().url()).pathname.replace("/api/v1", "");
     let data: unknown = {};
+    let meta: unknown;
     if (path === "/auth/me") data = user;
     else if (path === "/company") data = { id: "company-1", name: "Summit Labs", language };
     else if (path === "/notifications") data = { unreadCount: 2, items: [{ id: "note-1", title: "Leave approved", body: "Your request was approved.", createdAt: "2026-06-19T09:00:00Z", readAt: null }] };
-    else if (path.startsWith("/employees")) data = { data: [{ id: "emp-1", name: "Lina Haddad", email: "lina@example.com", jobTitle: "Designer", agreedDailyMinutes: 480, status: "ACTIVE" }], meta: { total: 12 } };
+    else if (path.startsWith("/employees")) {
+      data = [{ id: "emp-1", name: "Lina Haddad", email: "lina@example.com", jobTitle: "Designer", agreedDailyMinutes: 480, status: "ACTIVE" }];
+      meta = { page: 1, limit: 20, total: 12, totalPages: 1 };
+    }
     else if (path === "/jobs") data = [{ id: "job-1", title: "Product Designer", location: "Ramallah", status: "PUBLISHED", publicSlug: "product-designer", _count: { candidates: 4 } }];
     else if (path === "/candidates") data = [{ id: "candidate-1", name: "Omar", stage: "NEW" }];
     else if (path === "/company/departments" || path === "/company/branches") data = [];
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data }) });
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ data, meta }) });
   });
 }
 

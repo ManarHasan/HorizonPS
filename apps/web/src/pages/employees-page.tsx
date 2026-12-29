@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DataPanel } from "../components/data-panel";
 import { api, unwrap } from "../api/client";
+import { fetchAllEmployees } from "../api/employees";
 import { useEnumLabel } from "../i18n/translation";
 
 export function EmployeesPage() {
@@ -12,7 +13,7 @@ export function EmployeesPage() {
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [editing, setEditing] = useState<any | null>(null);
-  const query = useQuery({ queryKey: ["employees", search], queryFn: async () => unwrap<any>(await api.get(`/employees?search=${encodeURIComponent(search)}`)) });
+  const query = useQuery({ queryKey: ["employees", search], queryFn: () => fetchAllEmployees(search) });
   const departments = useQuery({ queryKey: ["departments"], queryFn: async () => unwrap<any[]>(await api.get("/company/departments")) });
   const branches = useQuery({ queryKey: ["branches"], queryFn: async () => unwrap<any[]>(await api.get("/company/branches")) });
   const save = useMutation({
@@ -25,7 +26,7 @@ export function EmployeesPage() {
   });
   const deactivate = useMutation({ mutationFn: async (id: string) => unwrap(await api.patch(`/employees/${id}/deactivate`)), onSuccess: () => qc.invalidateQueries() });
   const invite = useMutation({ mutationFn: async (id: string) => unwrap(await api.post(`/employees/${id}/invite`, { role: "EMPLOYEE" })), onSuccess: () => qc.invalidateQueries() });
-  const rows = query.data?.data ?? [];
+  const rows = query.data ?? [];
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

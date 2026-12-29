@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api, unwrap } from "../api/client";
+import { fetchAllEmployees } from "../api/employees";
 import { DataPanel } from "../components/data-panel";
 import { useEnumLabel } from "../i18n/translation";
 
@@ -30,7 +31,7 @@ export function PayrollPage() {
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const rules = useQuery({ queryKey: ["payroll-rules"], queryFn: async () => unwrap<any[]>(await api.get("/payroll/rules")) });
   const runs = useQuery({ queryKey: ["payroll-runs"], queryFn: async () => unwrap<any[]>(await api.get("/payroll/runs")) });
-  const employees = useQuery({ queryKey: ["employees", "payroll"], queryFn: async () => unwrap<any>(await api.get("/employees?limit=200")) });
+  const employees = useQuery({ queryKey: ["employees", "payroll"], queryFn: () => fetchAllEmployees() });
   const selectedRun = useQuery({
     queryKey: ["payroll-run", selectedRunId],
     queryFn: async () => unwrap<any>(await api.get(`/payroll/runs/${selectedRunId}`)),
@@ -125,7 +126,7 @@ export function PayrollPage() {
           <Stack component="form" direction={{ xs: "column", lg: "row" }} spacing={1} onSubmit={onAdjustment} sx={{ mb: 2 }}>
             <TextField name="employeeId" label={t("common.employee")} select size="small" sx={{ minWidth: 220 }} defaultValue="" required>
               <MenuItem value="">{t("common.employee")}</MenuItem>
-              {(employees.data?.data ?? []).map((employee: any) => <MenuItem key={employee.id} value={employee.id}>{employee.name}</MenuItem>)}
+              {(employees.data ?? []).map((employee: any) => <MenuItem key={employee.id} value={employee.id}>{employee.name}</MenuItem>)}
             </TextField>
             <TextField name="type" label={t("common.type")} select size="small" defaultValue="ADDITION">
               {["ADDITION", "DEDUCTION"].map((type) => <MenuItem key={type} value={type}>{enumLabel(type)}</MenuItem>)}

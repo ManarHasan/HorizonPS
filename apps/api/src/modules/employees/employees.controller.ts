@@ -35,7 +35,8 @@ export class EmployeesController {
         where,
         skip: (query.page - 1) * query.limit,
         take: query.limit,
-        orderBy: { name: "asc" },
+        // `id` breaks ties so employees sharing a name cannot shift between pages.
+        orderBy: [{ name: "asc" }, { id: "asc" }],
         include: { department: true, manager: true, branch: true, account: true }
       }),
       this.prisma.employee.count({ where })
