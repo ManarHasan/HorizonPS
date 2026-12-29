@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from "@nestjs/common";
+import { Type } from "class-transformer";
 import { IsInt, IsOptional, Max, Min } from "class-validator";
 import { Prisma, UserRole } from "@prisma/client";
 import { CurrentUser, RequestUser } from "../../shared/current-user";
@@ -7,8 +8,9 @@ import { PrismaService } from "../prisma/prisma.service";
 import { SeedHolidaysDto, UpdateLaborPolicyDto, UpsertHolidayDto } from "./dto";
 import { PoliciesService } from "./policies.service";
 
-class HolidayQueryDto {
+export class HolidayQueryDto {
   @IsOptional()
+  @Type(() => Number)
   @IsInt()
   @Min(2020)
   @Max(2100)
