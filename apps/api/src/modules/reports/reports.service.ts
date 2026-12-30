@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { AttendanceStatus, EmploymentStatus, LeaveRequestStatus, OfficeValidationStatus, Prisma, ReportDefinition, ReportTemplate } from "@prisma/client";
+import { calendarDate } from "../../shared/calendar-date";
 import { PrismaService } from "../prisma/prisma.service";
 
 export type ReportColumn = { key: string; labelEn: string; labelAr: string; type: "text" | "number" | "date" | "datetime" | "boolean" };
@@ -12,7 +13,7 @@ function dateOnly(value?: string, fallback?: Date) {
 }
 
 function monthRange(month?: string) {
-  const target = month && /^\d{4}-\d{2}$/.test(month) ? month : new Date().toISOString().slice(0, 7);
+  const target = month && /^\d{4}-\d{2}$/.test(month) ? month : calendarDate(new Date()).slice(0, 7);
   const [year, monthIndex] = target.split("-").map(Number);
   return { target, start: new Date(year, monthIndex - 1, 1), end: new Date(year, monthIndex, 1) };
 }
@@ -148,10 +149,12 @@ export class ReportsService {
 
   private async attendanceRows(companyId: string, filters: Filters) {
     const range = filters.month ? monthRange(filters.month) : { start: dateOnly(filters.from, new Date(new Date().getFullYear(), new Date().getMonth(), 1)), end: dateOnly(filters.to, new Date()), target: "" };
+    // A month ends at the start of the next one, which must not be included; a chosen "to" day must be.
+    const date = filters.month ? { gte: range.start, lt: range.end } : { gte: range.start, lte: range.end };
     const records = await this.prisma.attendanceRecord.findMany({
       where: {
         companyId,
-        date: { gte: range.start, lte: range.end },
+        date,
         ...(filters.statuses?.length ? { status: { in: filters.statuses as AttendanceStatus[] } } : {}),
         ...(filters.officeValidationStatuses?.length ? { officeValidationStatus: { in: filters.officeValidationStatuses as OfficeValidationStatus[] } } : {}),
         employee: {
@@ -165,13 +168,13 @@ export class ReportsService {
     });
     const manualEntries = await this.prisma.attendanceTimeEntry.groupBy({
       by: ["employeeId", "date"],
-      where: { companyId, date: { gte: range.start, lte: range.end } },
+      where: { companyId, date },
       _sum: { netMinutes: true }
     });
     const manualByEmployeeDate = new Map(manualEntries.map((entry) => [`${entry.employeeId}:${entry.date.getTime()}`, entry._sum.netMinutes ?? 0]));
     return records.map((record) => ({
       id: record.id,
-      date: record.date.toISOString().slice(0, 10),
+      date: calendarDate(record.date),
       employee: record.employee.name,
       employeeId: record.employeeId,
       department: record.employee.department?.name ?? "",
@@ -285,7 +288,7 @@ export class ReportsService {
     ]);
     const counts = new Map(holidayRecords.map((row) => [row.date.getTime(), row._count._all]));
     return holidays.map((holiday) => ({
-      date: holiday.date.toISOString().slice(0, 10),
+      date: calendarDate(holiday.date),
       holiday: holiday.nameEn,
       type: holiday.type,
       observed: holiday.observed,

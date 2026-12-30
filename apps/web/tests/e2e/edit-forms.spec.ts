@@ -57,3 +57,15 @@ test("employee edit sends only the form fields and can clear the branch", async 
   await expect(dialog).toHaveCount(0);
   expect(patches["/employees/emp-1"]).toEqual({ name: "Lina Odeh", email: "lina@example.com", phone: "", jobTitle: "Designer", startDate: "2024-02-01", agreedDailyMinutes: 480, departmentId: null, managerId: null, branchId: null, emergencyName: "", emergencyPhone: "" });
 });
+
+test("holiday year selector loads and seeds the chosen year", async ({ page }) => {
+  await mockApi(page);
+  await page.goto("/admin/settings");
+  await page.getByRole("combobox", { name: "Year" }).click();
+  const loaded = page.waitForRequest((request) => request.url().includes("/policies/holidays?year=2027"));
+  await page.getByRole("option", { name: "2027" }).click();
+  await loaded;
+  const seeded = page.waitForRequest((request) => request.url().includes("/seed-palestinian"));
+  await page.getByRole("button", { name: "Seed Palestinian 2027 holidays" }).click();
+  expect((await seeded).postDataJSON()).toEqual({ year: 2027, reset: false });
+});

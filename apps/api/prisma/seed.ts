@@ -37,7 +37,7 @@ async function main() {
     await prisma.laborPolicy.create({ data: palestinianLaborPolicyDefaults(company) });
   }
 
-  for (const holiday of palestinianHolidayDefaults(2026)) {
+  for (const holiday of [...palestinianHolidayDefaults(2026), ...palestinianHolidayDefaults(2027)]) {
     await prisma.companyHoliday.upsert({
       where: { companyId_date_nameEn: { companyId: company.id, date: holiday.date, nameEn: holiday.nameEn } },
       update: { ...holiday, companyId: company.id },

@@ -8,18 +8,24 @@ import { fetchAllEmployees } from "../api/employees";
 import { useEnumLabel } from "../i18n/translation";
 import { languageLabels, supportedLanguages } from "../i18n/types";
 
+// Years the API has a Palestinian holiday list for (palestinian-defaults.ts).
+const seedableYears = [2026, 2027];
+
 export function SettingsPage() {
   const { t } = useTranslation();
   const enumLabel = useEnumLabel();
   const qc = useQueryClient();
   const [editingHoliday, setEditingHoliday] = useState<any | null>(null);
   const [editingBranch, setEditingBranch] = useState<any | null>(null);
+  const currentYear = new Date().getFullYear();
+  const [holidayYear, setHolidayYear] = useState(currentYear);
+  const holidayYears = [...new Set([2026, currentYear - 1, currentYear, currentYear + 1, currentYear + 2, holidayYear])].sort();
   const company = useQuery({ queryKey: ["company"], queryFn: async () => unwrap<any>(await api.get("/company")) });
   const employees = useQuery({ queryKey: ["employees", "all"], queryFn: () => fetchAllEmployees() });
   const departments = useQuery({ queryKey: ["departments"], queryFn: async () => unwrap<any[]>(await api.get("/company/departments")) });
   const branches = useQuery({ queryKey: ["branches"], queryFn: async () => unwrap<any[]>(await api.get("/company/branches")) });
   const laborPolicy = useQuery({ queryKey: ["labor-policy"], queryFn: async () => unwrap<any>(await api.get("/policies/labor")) });
-  const holidays = useQuery({ queryKey: ["holidays", 2026], queryFn: async () => unwrap<any[]>(await api.get("/policies/holidays?year=2026")) });
+  const holidays = useQuery({ queryKey: ["holidays", holidayYear], queryFn: async () => unwrap<any[]>(await api.get(`/policies/holidays?year=${holidayYear}`)) });
   const update = useMutation({ mutationFn: async (payload: any) => unwrap(await api.patch("/company", payload)), onSuccess: () => qc.invalidateQueries() });
   const updatePolicy = useMutation({ mutationFn: async (payload: any) => unwrap(await api.patch("/policies/labor", payload)), onSuccess: () => qc.invalidateQueries() });
   const createDepartment = useMutation({ mutationFn: async (payload: any) => unwrap(await api.post("/company/departments", payload)), onSuccess: () => qc.invalidateQueries() });
@@ -27,10 +33,10 @@ export function SettingsPage() {
   const createBranch = useMutation({ mutationFn: async (payload: any) => unwrap(await api.post("/company/branches", payload)), onSuccess: () => qc.invalidateQueries() });
   const updateBranch = useMutation({ mutationFn: async ({ id, payload }: { id: string; payload: any }) => unwrap(await api.patch(`/company/branches/${id}`, payload)), onSuccess: () => { setEditingBranch(null); qc.invalidateQueries(); } });
   const archiveBranch = useMutation({ mutationFn: async (id: string) => unwrap(await api.patch(`/company/branches/${id}/archive`)), onSuccess: () => qc.invalidateQueries() });
-  const createHoliday = useMutation({ mutationFn: async (payload: any) => unwrap(await api.post("/policies/holidays", payload)), onSuccess: () => qc.invalidateQueries() });
+  const createHoliday = useMutation({ mutationFn: async (payload: any) => unwrap<any>(await api.post("/policies/holidays", payload)), onSuccess: (holiday) => { setHolidayYear(holiday.year); qc.invalidateQueries(); } });
   const updateHoliday = useMutation({ mutationFn: async ({ id, payload }: { id: string; payload: any }) => unwrap(await api.patch(`/policies/holidays/${id}`, payload)), onSuccess: () => { setEditingHoliday(null); qc.invalidateQueries(); } });
   const archiveHoliday = useMutation({ mutationFn: async (id: string) => unwrap(await api.patch(`/policies/holidays/${id}/archive`)), onSuccess: () => qc.invalidateQueries() });
-  const seedHolidays = useMutation({ mutationFn: async (reset: boolean) => unwrap(await api.post("/policies/holidays/seed-palestinian", { year: 2026, reset })), onSuccess: () => qc.invalidateQueries() });
+  const seedHolidays = useMutation({ mutationFn: async (reset: boolean) => unwrap(await api.post("/policies/holidays/seed-palestinian", { year: holidayYear, reset })), onSuccess: () => qc.invalidateQueries() });
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -178,9 +184,14 @@ export function SettingsPage() {
         </Stack>
       </DataPanel>
       <DataPanel title={t("settings.holidays")} action={
-        <Stack direction="row" spacing={1}>
-          <Button size="small" variant="outlined" onClick={() => seedHolidays.mutate(false)}>{t("settings.seed2026")}</Button>
-          <Button size="small" color="warning" variant="outlined" onClick={() => seedHolidays.mutate(true)}>{t("settings.resetSeed2026")}</Button>
+        <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap" }}>
+          <TextField select size="small" label={t("common.year")} value={holidayYear} onChange={(event) => setHolidayYear(Number(event.target.value))} sx={{ minWidth: 100 }}>
+            {holidayYears.map((year) => <MenuItem key={year} value={year}>{year}</MenuItem>)}
+          </TextField>
+          {seedableYears.includes(holidayYear) && <>
+            <Button size="small" variant="outlined" onClick={() => seedHolidays.mutate(false)}>{t("settings.seedHolidays", { year: holidayYear })}</Button>
+            <Button size="small" color="warning" variant="outlined" onClick={() => seedHolidays.mutate(true)}>{t("settings.resetSeedHolidays", { year: holidayYear })}</Button>
+          </>}
         </Stack>
       }>
         <Stack component="form" direction={{ xs: "column", lg: "row" }} spacing={1} onSubmit={onHolidaySubmit} sx={{ mb: 2 }}>

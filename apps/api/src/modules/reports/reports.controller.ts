@@ -2,6 +2,7 @@ import { Body, Controller, Get, Param, Patch, Post, Query, Res } from "@nestjs/c
 import ExcelJS from "exceljs";
 import { Response } from "express";
 import { AttendanceStatus, EmploymentStatus, LeaveRequestStatus, Prisma, UserRole } from "@prisma/client";
+import { calendarDate } from "../../shared/calendar-date";
 import { CurrentUser, RequestUser } from "../../shared/current-user";
 import { Roles } from "../../shared/roles.decorator";
 import { PrismaService } from "../prisma/prisma.service";
@@ -9,7 +10,7 @@ import { UpsertReportDefinitionDto } from "./dto";
 import { ReportsService } from "./reports.service";
 
 function monthRange(month?: string) {
-  const target = month && /^\d{4}-\d{2}$/.test(month) ? month : new Date().toISOString().slice(0, 7);
+  const target = month && /^\d{4}-\d{2}$/.test(month) ? month : calendarDate(new Date()).slice(0, 7);
   const [year, monthIndex] = target.split("-").map(Number);
   return {
     target,
@@ -117,7 +118,7 @@ export class ReportsController {
       const record = row as Record<string, unknown>;
       sheet.addRow(Object.fromEntries(result.columns.map((column) => [column.key, record[column.key] ?? ""])));
     }
-    await this.sendWorkbook(response, workbook, `${definition.name.replace(/[^a-z0-9\-]+/gi, "-").toLowerCase()}-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    await this.sendWorkbook(response, workbook, `${definition.name.replace(/[^a-z0-9\-]+/gi, "-").toLowerCase()}-${calendarDate(new Date())}.xlsx`);
   }
 
   @Get("monthly-attendance")
@@ -225,7 +226,7 @@ export class ReportsController {
       return {
         id: record.id,
         employeeId: record.employeeId,
-        date: record.date.toISOString().slice(0, 10),
+        date: calendarDate(record.date),
         employee: record.employee.name,
         department: record.employee.department?.name ?? "",
         branch: record.employee.branch?.name ?? "",
@@ -243,9 +244,10 @@ export class ReportsController {
     });
     const rowKeys = new Set(rows.map((row) => `${row.employeeId}:${row.date}`));
     for (const holiday of holidays) {
-      const holidayKey = holiday.date.toISOString().slice(0, 10);
+      const holidayKey = calendarDate(holiday.date);
       for (const employee of employees) {
         if (rowKeys.has(`${employee.id}:${holidayKey}`)) continue;
+        rowKeys.add(`${employee.id}:${holidayKey}`); // two holidays can share a day
         const manualMinutes = manualByEmployeeDate.get(`${employee.id}:${holiday.date.getTime()}`) ?? 0;
         rows.push({
           id: `holiday-${employee.id}-${holidayKey}`,
@@ -293,8 +295,8 @@ export class ReportsController {
       id: request.id,
       employee: request.employee.name,
       type: request.leaveType.name,
-      startDate: request.startDate.toISOString().slice(0, 10),
-      endDate: request.endDate.toISOString().slice(0, 10),
+      startDate: calendarDate(request.startDate),
+      endDate: calendarDate(request.endDate),
       numberOfDays: Number(request.numberOfDays),
       status: request.status,
       reason: request.reason,

@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { UpdateLaborPolicyDto, UpsertHolidayDto } from "./dto";
@@ -9,13 +9,6 @@ export function dateOnly(value: string | Date) {
   const date = new Date(source);
   date.setHours(0, 0, 0, 0);
   return date;
-}
-
-// Dates are stored as the server's local midnight, so read them back in the same zone.
-// Serialising them as UTC would show the previous day anywhere east of Greenwich.
-export function calendarDate(date: Date) {
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 @Injectable()
@@ -101,6 +94,8 @@ export class PoliciesService {
 
   async seedPalestinianHolidays(companyId: string, year: number, reset = false) {
     const defaults = palestinianHolidayDefaults(year);
+    // Without this, a reset would delete the year's holidays and put nothing back.
+    if (!defaults.length) throw new BadRequestException(`No Palestinian holiday list is available for ${year}.`);
     if (reset) {
       await this.prisma.companyHoliday.deleteMany({ where: { companyId, year } });
     }
