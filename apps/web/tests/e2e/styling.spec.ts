@@ -41,8 +41,38 @@ test("mobile shell opens and closes the temporary drawer", async ({ page }) => {
   await page.getByLabel("Open navigation").click();
   await expect(page.getByText("HorizonPS", { exact: true })).toBeVisible();
   await expect(page).toHaveScreenshot("mobile-drawer.png", { fullPage: true });
+  await page.getByRole("button", { name: "People & Time" }).click();
   await page.getByRole("link", { name: /employees/i }).click();
   await expect(page.getByText("HorizonPS", { exact: true })).toBeHidden();
+});
+
+test("sidebar opens one group at a time and fits a short screen", async ({ page }) => {
+  await mockApp(page);
+  await page.setViewportSize({ width: 1280, height: 640 });
+  await page.goto("/admin/employees");
+  const people = page.getByRole("button", { name: "People & Time" });
+  const administration = page.getByRole("button", { name: "Administration" });
+  await expect(people).toHaveAttribute("aria-expanded", "true");
+  await expect(administration).toHaveAttribute("aria-expanded", "false");
+  await administration.click();
+  await expect(people).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("link", { name: "Employees" })).toBeHidden();
+  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Logout" })).toBeInViewport();
+  await expect.poll(() => page.locator("nav.slim-scroll").evaluate((nav) => nav.scrollHeight - nav.clientHeight)).toBeLessThanOrEqual(0);
+});
+
+test("filters above a table keep the card padding", async ({ page }) => {
+  await mockApp(page);
+  await page.goto("/admin/employees");
+  await expect(page.getByText("Lina Haddad")).toBeVisible();
+  const gap = await page.getByLabel("Search").evaluate((input) => {
+    const field = input.closest(".MuiTextField-root")!;
+    const outer = field.parentElement!.getBoundingClientRect();
+    const inner = field.getBoundingClientRect();
+    return { top: inner.top - outer.top, left: inner.left - outer.left };
+  });
+  expect(gap).toEqual({ top: 20, left: 20 });
 });
 
 test("Arabic switches the shell to RTL", async ({ page }) => {
@@ -66,6 +96,8 @@ test("public and authentication surfaces use elevated cards", async ({ page }) =
 });
 
 test("table page and dialog inherit shared styling", async ({ page }) => {
+  // The dialog defaults to today, so pin the date shown in the screenshot.
+  await page.clock.setFixedTime(new Date("2026-06-19T09:00:00Z"));
   await mockApp(page);
   await page.goto("/admin/employees");
   await expect(page.getByText("Lina Haddad")).toBeVisible();

@@ -3,7 +3,8 @@ import {
   Avatar,
   Badge as MuiBadge,
   Box,
-  Divider,
+  ButtonBase,
+  Collapse,
   Drawer,
   IconButton,
   List,
@@ -19,12 +20,12 @@ import {
   useTheme
 } from "@mui/material";
 import {
-  Assessment, AccessTime, Badge as BadgeIcon, Business, Dashboard, EventAvailable,
+  Assessment, AccessTime, Badge as BadgeIcon, Business, Dashboard, EventAvailable, ExpandMore,
   FactCheck, Groups, Logout, ManageAccounts, Menu as MenuIcon, Notifications,
   PlaylistAddCheck, Payments, ReceiptLong, Settings, SupportAgent, Work
 } from "@mui/icons-material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ReactNode, useState } from "react";
+import { ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, unwrap } from "../api/client";
@@ -33,7 +34,14 @@ import { useAuth } from "../state/auth";
 
 const drawerWidth = 232;
 
-interface NavItem { label: string; href: string; icon: ReactNode; group: "workspace" | "admin" | "platform"; }
+type NavGroup = "workspace" | "people" | "hiring" | "admin" | "platform";
+interface NavItem { label: string; href: string; icon: ReactNode; group: NavGroup; }
+
+const navItemSx = {
+  flexGrow: 0, minHeight: 36, gap: "10px", padding: "7px 10px", borderRadius: "var(--radius-md)",
+  color: "var(--dusk-200)", "&:hover": { background: "rgba(255,255,255,.06)" }
+};
+const navIconSx = { minWidth: 17, color: "inherit", "& .MuiSvgIcon-root": { width: 17, height: 17 } };
 
 export function AppShell() {
   const { t } = useTranslation();
@@ -44,6 +52,7 @@ export function AppShell() {
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up("md"));
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [openGroup, setOpenGroup] = useState<NavGroup | null>(null);
   const [notificationAnchor, setNotificationAnchor] = useState<HTMLElement | null>(null);
   const admin = hasRole("OWNER", "HR_ADMIN", "MANAGER");
   const payrollAdmin = hasRole("OWNER", "HR_ADMIN");
@@ -76,20 +85,20 @@ export function AppShell() {
     { label: t("nav.myPayslips"), href: "/app/payslips", icon: <ReceiptLong />, group: "workspace" },
     { label: t("nav.support"), href: "/app/support", icon: <SupportAgent />, group: "workspace" },
     ...(admin ? [
+      { label: t("nav.employees"), href: "/admin/employees", icon: <BadgeIcon />, group: "people" as const },
+      { label: t("nav.attendance"), href: "/admin/attendance", icon: <FactCheck />, group: "people" as const },
+      { label: t("nav.timesheets"), href: "/admin/timesheets", icon: <AccessTime />, group: "people" as const },
+      { label: t("nav.leave"), href: "/admin/leave", icon: <EventAvailable />, group: "people" as const },
+      ...(payrollAdmin ? [{ label: t("nav.payroll"), href: "/admin/payroll", icon: <Payments />, group: "people" as const }] : []),
+      { label: t("nav.jobs"), href: "/admin/jobs", icon: <Work />, group: "hiring" as const },
+      { label: t("nav.candidates"), href: "/admin/candidates", icon: <Groups />, group: "hiring" as const },
       { label: t("nav.companyAdmin"), href: "/admin", icon: <Business />, group: "admin" as const },
-      { label: t("nav.employees"), href: "/admin/employees", icon: <BadgeIcon />, group: "admin" as const },
-      { label: t("nav.attendance"), href: "/admin/attendance", icon: <FactCheck />, group: "admin" as const },
-      { label: t("nav.timesheets"), href: "/admin/timesheets", icon: <AccessTime />, group: "admin" as const },
-      { label: t("nav.leave"), href: "/admin/leave", icon: <EventAvailable />, group: "admin" as const },
       { label: t("nav.reports"), href: "/admin/reports", icon: <Assessment />, group: "admin" as const },
-      ...(payrollAdmin ? [{ label: t("nav.payroll"), href: "/admin/payroll", icon: <Payments />, group: "admin" as const }] : []),
       ...(payrollAdmin ? [
         { label: t("nav.implementation"), href: "/admin/implementation", icon: <PlaylistAddCheck />, group: "admin" as const },
         { label: t("nav.supportAdmin"), href: "/admin/support", icon: <SupportAgent />, group: "admin" as const },
         { label: t("nav.whatsapp"), href: "/admin/whatsapp", icon: <Notifications />, group: "admin" as const }
       ] : []),
-      { label: t("nav.jobs"), href: "/admin/jobs", icon: <Work />, group: "admin" as const },
-      { label: t("nav.candidates"), href: "/admin/candidates", icon: <Groups />, group: "admin" as const },
       { label: t("nav.settings"), href: "/admin/settings", icon: <Settings />, group: "admin" as const }
     ] : []),
     ...(platform ? [
@@ -98,47 +107,83 @@ export function AppShell() {
     ] : [])
   ];
 
-  const groupLabels = { workspace: t("nav.workspace"), admin: t("nav.administration"), platform: t("nav.platform") };
+  const groupLabels: Record<NavGroup, string> = {
+    workspace: t("nav.workspace"),
+    people: t("nav.people"),
+    hiring: t("nav.hiring"),
+    admin: t("nav.administration"),
+    platform: t("nav.platform")
+  };
+  const groups = [...new Set(nav.map((item) => item.group))];
+  // Longest match, so detail pages such as /admin/candidates/:id keep their section active.
+  const activeItem = nav
+    .filter((item) => location.pathname === item.href || location.pathname.startsWith(`${item.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const activeGroup = activeItem?.group;
+  const activeLink = useRef<HTMLAnchorElement | null>(null);
+  useEffect(() => {
+    if (activeGroup) setOpenGroup(activeGroup);
+  }, [activeGroup]);
+
   const drawer = (
-    <Box sx={{ display: "flex", flexDirection: "column", minHeight: "100%", padding: "16px 12px", color: "var(--dusk-200)" }}>
-      <Typography component={Link} to="/app" sx={{ color: "var(--warm-0)", textDecoration: "none", fontFamily: "var(--font-serif)", fontSize: 23, fontWeight: 500, padding: "2px 8px 14px" }}>
+    <Box sx={{ display: "flex", flexDirection: "column", height: "100%", color: "var(--dusk-200)" }}>
+      <Typography component={Link} to="/app" sx={{ flex: "none", color: "var(--warm-0)", textDecoration: "none", fontFamily: "var(--font-serif)", fontSize: 23, fontWeight: 500, padding: "18px 20px 10px" }}>
         HorizonPS
       </Typography>
-      <List disablePadding sx={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-        {nav.map((item, index) => {
-          const showGroup = index === 0 || nav[index - 1].group !== item.group;
-          const active = location.pathname === item.href;
+      <Box component="nav" className="slim-scroll" sx={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 12px 12px" }}>
+        {groups.map((group) => {
+          const open = openGroup === group;
+          const panelId = `nav-group-${group}`;
           return (
-            <Box key={item.href}>
-              {showGroup && <Typography sx={{ fontFamily: "var(--font-mono)", fontSize: 10.5, letterSpacing: ".08em", textTransform: "uppercase", color: "var(--dusk-300)", padding: "14px 10px 4px" }}>{groupLabels[item.group]}</Typography>}
-              <ListItemButton
-                component={Link}
-                to={item.href}
-                selected={active}
-                onClick={() => setMobileOpen(false)}
+            <Box key={group} sx={{ paddingBlock: "2px" }}>
+              <ButtonBase
+                aria-expanded={open}
+                aria-controls={panelId}
+                onClick={() => setOpenGroup(open ? null : group)}
                 sx={{
-                  minHeight: 36, gap: "10px", padding: "8px 10px", borderRadius: "var(--radius-md)",
-                  color: "var(--dusk-200)", transition: "background .12s,color .12s",
-                  "&:hover": { background: "rgba(255,255,255,.06)" },
-                  "&.Mui-selected": { background: "rgba(255,255,255,.10)", color: "var(--warm-0)", "&:hover": { background: "rgba(255,255,255,.13)" } }
+                  width: "100%", minHeight: 36, justifyContent: "space-between", padding: "8px 10px", borderRadius: "var(--radius-md)",
+                  fontFamily: "var(--font-sans)", fontSize: 12, fontWeight: 600, textAlign: "start",
+                  color: group === activeGroup ? "var(--warm-0)" : "var(--dusk-300)",
+                  "&:hover": { background: "rgba(255,255,255,.06)" }
                 }}
               >
-                <ListItemIcon sx={{ minWidth: 17, color: "inherit", "& .MuiSvgIcon-root": { width: 17, height: 17 } }}>{item.icon}</ListItemIcon>
-                <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 13.5, fontWeight: active ? 600 : 500 }} />
-              </ListItemButton>
+                {groupLabels[group]}
+                <ExpandMore sx={{ width: 18, height: 18, transition: "transform .18s", transform: open ? "rotate(180deg)" : "none" }} />
+              </ButtonBase>
+              <Collapse in={open} timeout={180} id={panelId} onEntered={() => { if (group === activeGroup) activeLink.current?.scrollIntoView({ block: "nearest" }); }}>
+                <List disablePadding sx={{ display: "flex", flexDirection: "column", gap: "2px", paddingBlock: "2px 6px" }}>
+                  {nav.filter((item) => item.group === group).map((item) => {
+                    const active = item === activeItem;
+                    return (
+                      <ListItemButton
+                        key={item.href}
+                        ref={active ? activeLink : undefined}
+                        component={Link}
+                        to={item.href}
+                        selected={active}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => setMobileOpen(false)}
+                        sx={{ ...navItemSx, transition: "background .12s,color .12s", "&.Mui-selected": { background: "rgba(255,255,255,.10)", color: "var(--warm-0)", "&:hover": { background: "rgba(255,255,255,.13)" } } }}
+                      >
+                        <ListItemIcon sx={navIconSx}>{item.icon}</ListItemIcon>
+                        <ListItemText sx={{ margin: 0 }} primary={item.label} primaryTypographyProps={{ fontSize: 13.5, fontWeight: active ? 600 : 500 }} />
+                      </ListItemButton>
+                    );
+                  })}
+                </List>
+              </Collapse>
             </Box>
           );
         })}
-      </List>
-      <Box sx={{ marginBlockStart: "auto", paddingBlockStart: 12 }}>
-        <Divider sx={{ borderColor: "var(--dusk-700)", marginBlockEnd: 10 }} />
-        <ListItemButton component={Link} to="/jobs" onClick={() => setMobileOpen(false)} sx={{ gap: "10px", padding: "8px 10px", borderRadius: "var(--radius-md)", color: "var(--dusk-200)", "&:hover": { background: "rgba(255,255,255,.06)" } }}>
-          <ListItemIcon sx={{ minWidth: 17, color: "inherit" }}><Work sx={{ width: 17, height: 17 }} /></ListItemIcon>
-          <ListItemText primary={t("nav.publicJobs")} primaryTypographyProps={{ fontSize: 13.5, fontWeight: 500 }} />
+      </Box>
+      <Box sx={{ flex: "none", padding: "8px 12px 12px", borderBlockStart: "1px solid var(--dusk-700)" }}>
+        <ListItemButton component={Link} to="/jobs" onClick={() => setMobileOpen(false)} sx={navItemSx}>
+          <ListItemIcon sx={navIconSx}><Work /></ListItemIcon>
+          <ListItemText sx={{ margin: 0 }} primary={t("nav.publicJobs")} primaryTypographyProps={{ fontSize: 13.5, fontWeight: 500 }} />
         </ListItemButton>
-        <ListItemButton onClick={() => logout().then(() => navigate("/login"))} sx={{ gap: "10px", padding: "8px 10px", borderRadius: "var(--radius-md)", color: "var(--dusk-200)", "&:hover": { background: "rgba(255,255,255,.06)" } }}>
-          <ListItemIcon sx={{ minWidth: 17, color: "inherit" }}><Logout sx={{ width: 17, height: 17 }} /></ListItemIcon>
-          <ListItemText primary={t("nav.logout")} primaryTypographyProps={{ fontSize: 13.5, fontWeight: 500 }} />
+        <ListItemButton onClick={() => logout().then(() => navigate("/login"))} sx={navItemSx}>
+          <ListItemIcon sx={navIconSx}><Logout /></ListItemIcon>
+          <ListItemText sx={{ margin: 0 }} primary={t("nav.logout")} primaryTypographyProps={{ fontSize: 13.5, fontWeight: 500 }} />
         </ListItemButton>
       </Box>
     </Box>
@@ -146,7 +191,7 @@ export function AppShell() {
 
   return (
     <Box sx={{ display: "flex", height: "100vh", overflow: "hidden", background: "var(--surface-page)" }}>
-      <Drawer variant={desktop ? "permanent" : "temporary"} open={desktop || mobileOpen} onClose={() => setMobileOpen(false)} ModalProps={{ keepMounted: true }} sx={{ width: desktop ? drawerWidth : 0, flexShrink: 0, "& .MuiDrawer-paper": { width: drawerWidth, boxSizing: "border-box", overflowY: "auto", background: "var(--dusk-800)", borderInlineEnd: "1px solid var(--dusk-700)" } }}>
+      <Drawer variant={desktop ? "permanent" : "temporary"} open={desktop || mobileOpen} onClose={() => setMobileOpen(false)} ModalProps={{ keepMounted: true }} sx={{ width: desktop ? drawerWidth : 0, flexShrink: 0, "& .MuiDrawer-paper": { width: drawerWidth, boxSizing: "border-box", overflow: "hidden", background: "var(--dusk-800)", borderInlineEnd: "1px solid var(--dusk-700)" } }}>
         {drawer}
       </Drawer>
       <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>

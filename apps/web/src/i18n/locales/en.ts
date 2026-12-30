@@ -43,6 +43,8 @@ export const en = {
   },
   nav: {
     workspace: "Workspace",
+    people: "People & Time",
+    hiring: "Hiring",
     administration: "Administration",
     platform: "Platform",
     myDashboard: "My Dashboard",

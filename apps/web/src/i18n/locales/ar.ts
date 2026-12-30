@@ -43,6 +43,8 @@ export const ar = {
   },
   nav: {
     workspace: "مساحة العمل",
+    people: "الموظفون والدوام",
+    hiring: "التوظيف",
     administration: "الإدارة",
     platform: "المنصة",
     myDashboard: "لوحتي",

@@ -19,7 +19,16 @@ export function DataPanel({ title, subtitle, action, children, flush = false }: 
         </Box>
         {action}
       </Box>
-      <Box sx={{ padding: flush ? 0 : "var(--cardPad)", overflowX: "auto", "&:has(> .MuiTable-root)": { padding: 0 } }}>{children}</Box>
+      <Box sx={{
+        padding: flush ? 0 : "var(--cardPad)",
+        overflowX: "auto",
+        // Tables run edge to edge; filters and forms beside them keep the card padding.
+        "&:has(> .MuiTable-root)": { padding: 0 },
+        "&:has(> * ~ .MuiTable-root)": { paddingBlockStart: "var(--cardPad)" },
+        "&:has(> .MuiTable-root) > :not(.MuiTable-root)": { marginInline: "var(--cardPad)" },
+        "& > .MuiTable-root .MuiTableCell-root:first-of-type": { paddingInlineStart: "var(--cardPad)" },
+        "& > .MuiTable-root .MuiTableCell-root:last-of-type": { paddingInlineEnd: "var(--cardPad)" }
+      }}>{children}</Box>
     </Paper>
   );
 }

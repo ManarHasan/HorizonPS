@@ -1,4 +1,4 @@
-import { Button, Chip, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
+import { Button, Checkbox, Chip, FormControlLabel, MenuItem, Stack, Table, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from "@mui/material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -44,17 +44,17 @@ export function WhatsAppPage() {
     <Stack spacing={2}>
       <Typography variant="h4" sx={{ fontWeight: 900 }}>{t("whatsapp.title")}</Typography>
       <DataPanel title={t("whatsapp.providerConfig")}>
-        <Stack component="form" direction={{ xs: "column", md: "row" }} spacing={1} onSubmit={submitConfig}>
+        <Stack component="form" key={config.data ? "ready" : "loading"} direction={{ xs: "column", md: "row" }} spacing={1} onSubmit={submitConfig} sx={{ alignItems: { md: "center" } }}>
           <TextField label={t("whatsapp.provider")} size="small" value="SANDBOX" disabled />
           <TextField name="senderId" label={t("whatsapp.senderId")} size="small" defaultValue={config.data?.senderId ?? "sandbox"} />
           <TextField name="webhookVerifyToken" label={t("whatsapp.webhookToken")} size="small" defaultValue={config.data?.webhookVerifyToken ?? "sandbox-token"} />
-          <TextField name="defaultLanguage" label={t("common.language")} select size="small" defaultValue={config.data?.defaultLanguage ?? "en"}><MenuItem value="en">English</MenuItem><MenuItem value="ar">العربية</MenuItem></TextField>
-          <label><input name="enabled" type="checkbox" defaultChecked={config.data?.enabled ?? true} /> {t("whatsapp.enabled")}</label>
+          <TextField name="defaultLanguage" label={t("common.language")} select size="small" defaultValue={config.data?.defaultLanguage ?? "en"} sx={{ minWidth: 120 }}><MenuItem value="en">English</MenuItem><MenuItem value="ar">العربية</MenuItem></TextField>
+          <FormControlLabel control={<Checkbox name="enabled" defaultChecked={config.data?.enabled ?? true} />} label={t("whatsapp.enabled")} />
           <Button type="submit" variant="contained">{t("common.save")}</Button>
         </Stack>
       </DataPanel>
       <DataPanel title={t("whatsapp.templates")}>
-        <Stack component="form" direction={{ xs: "column", md: "row" }} spacing={1} onSubmit={submitTemplate} sx={{ mb: 2, flexWrap: "wrap" }}>
+        <Stack component="form" direction={{ xs: "column", md: "row" }} spacing={1} useFlexGap onSubmit={submitTemplate} sx={{ mb: 2, flexWrap: "wrap" }}>
           <TextField name="key" label={t("whatsapp.templateKey")} size="small" required />
           <TextField name="category" label={t("common.category")} select size="small" defaultValue="SUPPORT">{templateCategories.map((item) => <MenuItem key={item} value={item}>{enumLabel(item)}</MenuItem>)}</TextField>
           <TextField name="language" label={t("common.language")} select size="small" defaultValue="en"><MenuItem value="en">English</MenuItem><MenuItem value="ar">العربية</MenuItem></TextField>
@@ -74,13 +74,13 @@ export function WhatsAppPage() {
           <Button variant="outlined" onClick={() => updateConsent.mutate({ phone, optedIn: true, source: "manual", notes: "Manual HR opt-in" })}>{t("whatsapp.optIn")}</Button>
           <Chip label={consent.data?.optedIn ? t("whatsapp.optedIn") : t("whatsapp.noConsent")} />
         </Stack>
-        <Stack component="form" direction={{ xs: "column", md: "row" }} spacing={1} onSubmit={submitMessage}>
+        <Stack component="form" direction={{ xs: "column", md: "row" }} spacing={1} onSubmit={submitMessage} sx={{ alignItems: { md: "center" } }}>
           <TextField name="phone" label={t("common.phone")} size="small" defaultValue={phone} required />
           <TextField name="templateKey" label={t("whatsapp.templateKey")} select size="small" defaultValue="">
             {(templates.data ?? []).filter((item) => item.approved && item.active).map((item) => <MenuItem key={item.id} value={item.key}>{item.key} ({item.language})</MenuItem>)}
           </TextField>
           <TextField name="language" label={t("common.language")} select size="small" defaultValue="en"><MenuItem value="en">English</MenuItem><MenuItem value="ar">العربية</MenuItem></TextField>
-          <label><input name="supportOptIn" type="checkbox" /> {t("whatsapp.supportOptIn")}</label>
+          <FormControlLabel control={<Checkbox name="supportOptIn" />} label={t("whatsapp.supportOptIn")} />
           <Button type="submit" variant="contained">{t("whatsapp.sendSandbox")}</Button>
         </Stack>
       </DataPanel>

@@ -194,7 +194,7 @@ export function SettingsPage() {
           </>}
         </Stack>
       }>
-        <Stack component="form" direction={{ xs: "column", lg: "row" }} spacing={1} onSubmit={onHolidaySubmit} sx={{ mb: 2 }}>
+        <Stack component="form" direction={{ xs: "column", lg: "row" }} spacing={1} useFlexGap onSubmit={onHolidaySubmit} sx={{ mb: 2, flexWrap: { lg: "wrap" }, alignItems: { lg: "center" } }}>
           <TextField name="date" label={t("settings.holidayDate")} type="date" size="small" InputLabelProps={{ shrink: true }} required />
           <TextField name="nameEn" label={t("settings.holidayNameEn")} size="small" required />
           <TextField name="nameAr" label={t("settings.holidayNameAr")} size="small" required />
@@ -249,7 +249,7 @@ export function SettingsPage() {
         </Table>
       </DataPanel>
       <DataPanel title={t("settings.branches")}>
-        <Stack component="form" direction={{ xs: "column", md: "row" }} spacing={1} onSubmit={onBranchSubmit} sx={{ mb: 2, flexWrap: "wrap" }}>
+        <Stack component="form" direction={{ xs: "column", md: "row" }} spacing={1} useFlexGap onSubmit={onBranchSubmit} sx={{ mb: 2, flexWrap: "wrap", alignItems: { md: "center" } }}>
           <TextField name="name" label={t("settings.branchName")} size="small" required />
           <TextField name="city" label={t("settings.city")} size="small" />
           <TextField name="address" label={t("settings.address")} size="small" />
