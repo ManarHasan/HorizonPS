@@ -870,6 +870,7 @@ model AttendanceRecord {
 
   @@unique([employeeId, date])
   @@index([companyId, date])
+  @@index([companyId, officeValidationStatus])
 }
 
 model AttendanceCorrectionAudit {
