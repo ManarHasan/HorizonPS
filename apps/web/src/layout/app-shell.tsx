@@ -15,13 +15,14 @@ import {
   MenuItem,
   Select,
   Toolbar,
+  Tooltip,
   Typography,
   useMediaQuery,
   useTheme
 } from "@mui/material";
 import {
-  Assessment, AccessTime, Badge as BadgeIcon, Business, Dashboard, EventAvailable, ExpandMore,
-  FactCheck, Groups, Logout, ManageAccounts, Menu as MenuIcon, Notifications,
+  Assessment, AccessTime, Badge as BadgeIcon, Business, DarkModeOutlined, Dashboard, EventAvailable, ExpandMore,
+  FactCheck, Groups, LightModeOutlined, Logout, ManageAccounts, Menu as MenuIcon, Notifications,
   PlaylistAddCheck, Payments, ReceiptLong, Settings, SupportAgent, Work
 } from "@mui/icons-material";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ import { api, unwrap } from "../api/client";
 import { Greeting } from "../components/greeting";
 import { languageLabels, normalizeLanguage, supportedLanguages } from "../i18n/types";
 import { useAuth } from "../state/auth";
+import { useColorMode } from "../state/color-mode";
 
 const drawerWidth = 232;
 
@@ -47,6 +49,8 @@ const navIconSx = { minWidth: 17, color: "inherit", "& .MuiSvgIcon-root": { widt
 export function AppShell() {
   const { t } = useTranslation();
   const { user, logout, hasRole } = useAuth();
+  const { mode, toggle: toggleColorMode } = useColorMode();
+  const colorModeLabel = mode === "dark" ? t("appShell.switchToLight") : t("appShell.switchToDark");
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
@@ -198,7 +202,7 @@ export function AppShell() {
       </Drawer>
       <Box sx={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", minWidth: 0 }}>
         <AppBar position="static" elevation={0} sx={{ height: 58, flex: "none", background: "var(--surface-header)", color: "var(--text-body)", borderBottom: "1px solid var(--border-subtle)" }}>
-          <Toolbar sx={{ minHeight: "58px !important", height: 58, gap: "14px", paddingInline: "24px !important" }}>
+          <Toolbar sx={{ minHeight: "58px !important", height: 58, gap: { xs: "8px", sm: "14px" }, paddingInline: { xs: "16px !important", sm: "24px !important" } }}>
             {!desktop && <IconButton aria-label={t("appShell.openNavigation")} onClick={() => setMobileOpen(true)} sx={{ width: 38, height: 38, border: "1px solid var(--border-default)", background: "var(--surface-card)" }}><MenuIcon /></IconButton>}
             <Box sx={{ flex: 1, minWidth: 0 }}>{user?.name && <Greeting name={user.name} />}</Box>
             {user?.companyId && (
@@ -208,11 +212,16 @@ export function AppShell() {
             )}
             {user?.companyId && (
               <IconButton aria-label={t("nav.notifications")} onClick={(event) => setNotificationAnchor(event.currentTarget)} sx={{ width: 38, height: 38, border: "1px solid var(--border-default)", background: "var(--surface-card)" }}>
-                <MuiBadge badgeContent={notifications.data?.unreadCount ?? 0} sx={{ "& .MuiBadge-badge": { minWidth: 17, height: 17, paddingInline: "4px", insetInlineEnd: -4, background: "var(--brand)", color: "var(--warm-0)", border: "2px solid var(--surface-card)", fontFamily: "var(--font-mono)", fontSize: 10.5 } }}><Notifications sx={{ width: 19, height: 19 }} /></MuiBadge>
+                <MuiBadge badgeContent={notifications.data?.unreadCount ?? 0} sx={{ "& .MuiBadge-badge": { minWidth: 17, height: 17, paddingInline: "4px", insetInlineEnd: -4, background: "var(--brand)", color: "var(--on-brand)", border: "2px solid var(--surface-card)", fontFamily: "var(--font-mono)", fontSize: 10.5 } }}><Notifications sx={{ width: 19, height: 19 }} /></MuiBadge>
               </IconButton>
             )}
+            <Tooltip title={colorModeLabel}>
+              <IconButton aria-label={colorModeLabel} onClick={toggleColorMode} sx={{ width: 38, height: 38, border: "1px solid var(--border-default)", background: "var(--surface-card)" }}>
+                {mode === "dark" ? <LightModeOutlined sx={{ width: 19, height: 19 }} /> : <DarkModeOutlined sx={{ width: 19, height: 19 }} />}
+              </IconButton>
+            </Tooltip>
             <Box sx={{ display: "flex", alignItems: "center", gap: "9px", borderInlineStart: "1px solid var(--border-subtle)", paddingInlineStart: "14px" }}>
-              <Avatar sx={{ width: 32, height: 32, background: "var(--grad-glow)", fontSize: 13, fontWeight: 700 }}>{user?.name?.charAt(0).toUpperCase()}</Avatar>
+              <Avatar sx={{ width: 32, height: 32, background: "var(--grad-glow)", color: "var(--warm-0)", fontSize: 13, fontWeight: 700 }}>{user?.name?.charAt(0).toUpperCase()}</Avatar>
               <Box sx={{ display: { xs: "none", sm: "block" }, minWidth: 0 }}>
                 <Typography noWrap sx={{ fontSize: 13, fontWeight: 600, color: "var(--text-strong)" }}>{user?.name}</Typography>
                 <Typography noWrap sx={{ fontFamily: "var(--font-mono)", fontSize: 10.5, color: "var(--text-muted)" }}>{user?.role}</Typography>

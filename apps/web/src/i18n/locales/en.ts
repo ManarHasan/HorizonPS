@@ -98,6 +98,8 @@ export const en = {
     noNotifications: "No notifications yet",
     markAllRead: "Mark all read",
     currentLanguage: "Current language",
+    switchToDark: "Switch to dark mode",
+    switchToLight: "Switch to light mode",
     goodMorning: "Good morning, {{name}}",
     goodAfternoon: "Good afternoon, {{name}}",
     goodEvening: "Good evening, {{name}}"

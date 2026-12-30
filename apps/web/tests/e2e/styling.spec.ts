@@ -69,6 +69,32 @@ test("notification badge stays compact", async ({ page }) => {
   expect((await badge.boundingBox())!.width).toBeLessThan(22);
 });
 
+test("dark mode button switches the theme and survives a refresh", async ({ page }) => {
+  await mockApp(page);
+  await page.goto("/admin/employees");
+  await expect(page.getByText("Lina Haddad")).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(20, 23, 29)");
+  await page.reload();
+  await expect(page.getByText("Lina Haddad")).toBeVisible();
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(20, 23, 29)");
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot("dark-employees.png", { fullPage: true });
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
+test("the device setting applies until a mode is chosen", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await mockApp(page);
+  await page.goto("/admin");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+});
+
 test("sidebar groups stay open until a refresh", async ({ page }) => {
   await mockApp(page);
   await page.setViewportSize({ width: 1280, height: 640 });

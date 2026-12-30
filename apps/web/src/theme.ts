@@ -1,22 +1,41 @@
 import { createTheme } from "@mui/material/styles";
 import type { Direction } from "@mui/material";
+import type { ColorMode } from "./state/color-mode";
 
 const border = "var(--border-subtle)";
 const mono = "var(--font-mono)";
 
-export function createAppTheme(direction: Direction = "ltr") {
+// MUI derives hover and disabled shades from these, so they must be real colors, not CSS variables.
+// The rest of the dark colors are in global.css under :root[data-theme="dark"].
+const palettes = {
+  light: {
+    primary: { main: "#4e79ba", dark: "#395173", contrastText: "#ffffff" },
+    secondary: { main: "#d3893e", dark: "#8e5421" },
+    success: { main: "#3E9B6B", dark: "#2A6E4B", light: "#E8F5EC" },
+    warning: { main: "#E89211", dark: "#9E5D0C", light: "#FFF4DE" },
+    error: { main: "#D8362E", dark: "#9E2520", light: "#FCEBE7" },
+    info: { main: "#4F63B0", dark: "#344583", light: "#ECEFF9" },
+    text: { primary: "#17191b", secondary: "#797c82" },
+    divider: "#d9dbe0"
+  },
+  dark: {
+    primary: { main: "#8fb0e6", dark: "#7b9fd8", contrastText: "#121318" },
+    secondary: { main: "#de9d54", dark: "#b66d2a" },
+    success: { main: "#6fc797", dark: "#3E9B6B", light: "#1b3628" },
+    warning: { main: "#f0b04e", dark: "#E89211", light: "#3a2c13" },
+    error: { main: "#f28b84", dark: "#D8362E", light: "#40201e" },
+    info: { main: "#a3b1ec", dark: "#4F63B0", light: "#252c4a" },
+    text: { primary: "#f3f5f8", secondary: "#9aa2b1" },
+    divider: "#2c323e"
+  }
+};
+
+export function createAppTheme(direction: Direction = "ltr", mode: ColorMode = "light") {
   return createTheme({
     direction,
     palette: {
-      mode: "light",
-      primary: { main: "#4e79ba", dark: "#395173", contrastText: "#ffffff" },
-      secondary: { main: "#d3893e", dark: "#8e5421" },
-      success: { main: "#3E9B6B", dark: "#2A6E4B", light: "#E8F5EC" },
-      warning: { main: "#E89211", dark: "#9E5D0C", light: "#FFF4DE" },
-      error: { main: "#D8362E", dark: "#9E2520", light: "#FCEBE7" },
-      info: { main: "#4F63B0", dark: "#344583", light: "#ECEFF9" },
-      text: { primary: "#17191b", secondary: "#797c82" },
-      divider: "#d9dbe0",
+      mode,
+      ...palettes[mode],
       background: { default: "var(--surface-page)", paper: "var(--surface-card)" }
     },
     shape: { borderRadius: 10 },
@@ -63,7 +82,7 @@ export function createAppTheme(direction: Direction = "ltr") {
       MuiBackdrop: { styleOverrides: { root: { backgroundColor: "rgba(29,33,40,.40)", backdropFilter: "blur(1.5px)" } } },
       MuiMenu: { styleOverrides: { paper: { border: `1px solid ${border}`, borderRadius: "var(--radius-md)", boxShadow: "var(--shadow-xl)" } } },
       MuiMenuItem: { styleOverrides: { root: { minHeight: 38, fontSize: 13.5, borderRadius: "var(--radius-sm)", marginInline: 4 } } },
-      MuiTooltip: { styleOverrides: { tooltip: { background: "var(--dusk-800)", borderRadius: "var(--radius-sm)", fontSize: 11.5 } } },
+      MuiTooltip: { styleOverrides: { tooltip: { background: "var(--surface-tooltip)", borderRadius: "var(--radius-sm)", fontSize: 11.5 } } },
       MuiAlert: { styleOverrides: { root: { borderRadius: "var(--radius-md)", border: "1px solid currentColor", alignItems: "center" }, standardSuccess: { background: "var(--positive-50)", color: "var(--positive-700)" }, standardWarning: { background: "var(--caution-50)", color: "var(--caution-700)" }, standardError: { background: "var(--critical-50)", color: "var(--critical-700)" }, standardInfo: { background: "var(--info-50)", color: "var(--info-700)" } } },
       MuiTabs: { styleOverrides: { root: { minHeight: 40, borderBottom: `1.5px solid ${border}` }, indicator: { height: 2 } } },
       MuiTab: { styleOverrides: { root: { minHeight: 40, paddingBlock: 8, paddingInline: 14, textTransform: "none", fontSize: 13.5, fontWeight: 500, color: "var(--text-muted)", "&.Mui-selected": { color: "var(--brand)", fontWeight: 600 } } } },

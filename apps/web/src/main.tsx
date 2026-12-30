@@ -6,6 +6,7 @@ import { App } from "./app";
 import "./i18n";
 import { LocalizationProvider } from "./i18n/localization-provider";
 import { AuthProvider } from "./state/auth";
+import { ColorModeProvider } from "./state/color-mode";
 import "./styles/global.css";
 
 const queryClient = new QueryClient();
@@ -15,9 +16,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <AuthProvider>
-          <LocalizationProvider>
-            <App />
-          </LocalizationProvider>
+          <ColorModeProvider>
+            <LocalizationProvider>
+              <App />
+            </LocalizationProvider>
+          </ColorModeProvider>
         </AuthProvider>
       </BrowserRouter>
     </QueryClientProvider>

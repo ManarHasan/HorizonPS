@@ -21,7 +21,7 @@ Invalid or missing language values fall back to English.
 ## Direction And Theme
 
 - The app sets `html lang` and `html dir` from the normalized company language.
-- `createAppTheme(direction)` builds the MUI theme for `ltr` or `rtl`.
+- `createAppTheme(direction, mode)` builds the MUI theme for `ltr` or `rtl`, in light or dark mode.
 - The RTL path uses Emotion cache plus `stylis-plugin-rtl`.
 
 ## Backend Messages

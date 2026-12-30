@@ -98,6 +98,8 @@ export const ar = {
     noNotifications: "لا توجد إشعارات بعد",
     markAllRead: "تحديد الكل كمقروء",
     currentLanguage: "اللغة الحالية",
+    switchToDark: "التبديل إلى الوضع الداكن",
+    switchToLight: "التبديل إلى الوضع الفاتح",
     goodMorning: "صباح الخير، {{name}}",
     goodAfternoon: "مساء الخير، {{name}}",
     goodEvening: "مساء الخير، {{name}}"

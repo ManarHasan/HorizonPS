@@ -8,6 +8,7 @@ import rtlPlugin from "stylis-plugin-rtl";
 import { prefixer } from "stylis";
 import { api, unwrap } from "../api/client";
 import { useAuth } from "../state/auth";
+import { useColorMode } from "../state/color-mode";
 import { createAppTheme } from "../theme";
 import { languageDirection, normalizeLanguage } from "./types";
 
@@ -17,6 +18,7 @@ const rtlCache = createCache({ key: "muirtl", stylisPlugins: [prefixer, rtlPlugi
 export function LocalizationProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const { i18n } = useTranslation();
+  const { mode } = useColorMode();
   const company = useQuery({
     queryKey: ["company"],
     queryFn: async () => unwrap<any>(await api.get("/company")),
@@ -24,7 +26,7 @@ export function LocalizationProvider({ children }: { children: ReactNode }) {
   });
   const language = normalizeLanguage(company.data?.language);
   const direction = languageDirection(language);
-  const theme = useMemo(() => createAppTheme(direction), [direction]);
+  const theme = useMemo(() => createAppTheme(direction, mode), [direction, mode]);
   const cache = direction === "rtl" ? rtlCache : ltrCache;
 
   useEffect(() => {
