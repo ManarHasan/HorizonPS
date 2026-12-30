@@ -2,7 +2,7 @@
 
 :root {
   --sunset-50:#d2dcf0; --sunset-100:#bfccea; --sunset-200:#a4b7e1; --sunset-300:#809cd5;
-  --sunset-400:#5b7ec5; --sunset-500:#4e79ba; --sunset-600:#486793; --sunset-700:#395173;
+  --sunset-400:#5b7ec5; --sunset-500:#416aa9; --sunset-600:#3a5b8e; --sunset-700:#395173;
   --sunset-800:#2b3c54; --sunset-900:#19222f;
   --amber-50:#fcf7f0; --amber-100:#f7e6cf; --amber-200:#efce9f; --amber-300:#e9b775;
   --amber-400:#de9d54; --amber-500:#d3893e; --amber-600:#b66d2a; --amber-700:#8e5421;
@@ -10,7 +10,7 @@
   --dusk-400:#6e7688; --dusk-500:#4f5668; --dusk-600:#39404e; --dusk-700:#292e39;
   --dusk-800:#1d2128; --dusk-900:#121318;
   --warm-0:#ffffff; --warm-50:#f6f7f9; --warm-100:#eaebee; --warm-200:#d9dbe0;
-  --warm-300:#c3c5cb; --warm-400:#a0a4aa; --warm-500:#797c82; --warm-600:#5a5d61;
+  --warm-300:#c3c5cb; --warm-400:#a0a4aa; --warm-500:#66696f; --warm-600:#5a5d61;
   --warm-700:#404245; --warm-800:#2a2c2e; --warm-900:#17191b;
   --positive-50:#E8F5EC; --positive-500:#3E9B6B; --positive-700:#2A6E4B;
   --caution-50:#FFF4DE; --caution-500:#E89211; --caution-700:#9E5D0C;

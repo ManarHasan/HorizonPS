@@ -9,13 +9,13 @@ const mono = "var(--font-mono)";
 // The rest of the dark colors are in global.css under :root[data-theme="dark"].
 const palettes = {
   light: {
-    primary: { main: "#4e79ba", dark: "#395173", contrastText: "#ffffff" },
+    primary: { main: "#416aa9", dark: "#395173", contrastText: "#ffffff" },
     secondary: { main: "#d3893e", dark: "#8e5421" },
     success: { main: "#3E9B6B", dark: "#2A6E4B", light: "#E8F5EC" },
     warning: { main: "#E89211", dark: "#9E5D0C", light: "#FFF4DE" },
     error: { main: "#D8362E", dark: "#9E2520", light: "#FCEBE7" },
     info: { main: "#4F63B0", dark: "#344583", light: "#ECEFF9" },
-    text: { primary: "#17191b", secondary: "#797c82" },
+    text: { primary: "#17191b", secondary: "#66696f" },
     divider: "#d9dbe0"
   },
   dark: {
