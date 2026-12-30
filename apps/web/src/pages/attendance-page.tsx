@@ -87,7 +87,7 @@ export function AttendancePage() {
       <Typography variant="h4" sx={{ fontWeight: 900 }}>{t("attendance.title")}</Typography>
       <StatGrid stats={statuses.map((item) => ({ label: enumLabel(item), value: summary[item] ?? 0 }))} />
       <DataPanel title={t("attendance.dailyDashboard")}>
-        <Stack direction={{ xs: "column", md: "row" }} spacing={1} sx={{ mb: 2 }}>
+        <Stack direction={{ xs: "column", md: "row" }} spacing={1} useFlexGap sx={{ mb: 2, flexWrap: { md: "wrap" } }}>
           <TextField size="small" type="date" label={t("common.date")} value={date} onChange={(event) => setDate(event.target.value)} InputLabelProps={{ shrink: true }} />
           <TextField size="small" label={t("common.status")} select value={status} onChange={(event) => setStatus(event.target.value)} sx={{ minWidth: 190 }}>
             <MenuItem value="">{t("attendance.allStatuses")}</MenuItem>

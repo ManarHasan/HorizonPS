@@ -97,7 +97,10 @@ export const ar = {
     openNavigation: "فتح قائمة التنقل",
     noNotifications: "لا توجد إشعارات بعد",
     markAllRead: "تحديد الكل كمقروء",
-    currentLanguage: "اللغة الحالية"
+    currentLanguage: "اللغة الحالية",
+    goodMorning: "صباح الخير، {{name}}",
+    goodAfternoon: "مساء الخير، {{name}}",
+    goodEvening: "مساء الخير، {{name}}"
   },
   dashboard: {
     myWorkspace: "مساحة عملي",

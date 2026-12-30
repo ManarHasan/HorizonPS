@@ -97,7 +97,10 @@ export const en = {
     openNavigation: "Open navigation",
     noNotifications: "No notifications yet",
     markAllRead: "Mark all read",
-    currentLanguage: "Current language"
+    currentLanguage: "Current language",
+    goodMorning: "Good morning, {{name}}",
+    goodAfternoon: "Good afternoon, {{name}}",
+    goodEvening: "Good evening, {{name}}"
   },
   dashboard: {
     myWorkspace: "My Workspace",

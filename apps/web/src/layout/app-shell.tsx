@@ -29,6 +29,7 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, unwrap } from "../api/client";
+import { Greeting } from "../components/greeting";
 import { languageLabels, normalizeLanguage, supportedLanguages } from "../i18n/types";
 import { useAuth } from "../state/auth";
 
@@ -52,7 +53,7 @@ export function AppShell() {
   const theme = useTheme();
   const desktop = useMediaQuery(theme.breakpoints.up("md"));
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openGroup, setOpenGroup] = useState<NavGroup | null>(null);
+  const [openGroups, setOpenGroups] = useState<NavGroup[]>([]);
   const [notificationAnchor, setNotificationAnchor] = useState<HTMLElement | null>(null);
   const admin = hasRole("OWNER", "HR_ADMIN", "MANAGER");
   const payrollAdmin = hasRole("OWNER", "HR_ADMIN");
@@ -121,8 +122,9 @@ export function AppShell() {
     .sort((a, b) => b.href.length - a.href.length)[0];
   const activeGroup = activeItem?.group;
   const activeLink = useRef<HTMLAnchorElement | null>(null);
+  // Groups stay as the user left them; moving to a page only opens its group. A refresh starts over.
   useEffect(() => {
-    if (activeGroup) setOpenGroup(activeGroup);
+    if (activeGroup) setOpenGroups((open) => open.includes(activeGroup) ? open : [...open, activeGroup]);
   }, [activeGroup]);
 
   const drawer = (
@@ -132,14 +134,14 @@ export function AppShell() {
       </Typography>
       <Box component="nav" className="slim-scroll" sx={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "4px 12px 12px" }}>
         {groups.map((group) => {
-          const open = openGroup === group;
+          const open = openGroups.includes(group);
           const panelId = `nav-group-${group}`;
           return (
             <Box key={group} sx={{ paddingBlock: "2px" }}>
               <ButtonBase
                 aria-expanded={open}
                 aria-controls={panelId}
-                onClick={() => setOpenGroup(open ? null : group)}
+                onClick={() => setOpenGroups((current) => open ? current.filter((item) => item !== group) : [...current, group])}
                 sx={{
                   width: "100%", minHeight: 36, justifyContent: "space-between", padding: "8px 10px", borderRadius: "var(--radius-md)",
                   fontFamily: "var(--font-sans)", fontSize: 12, fontWeight: 600, textAlign: "start",
@@ -198,7 +200,7 @@ export function AppShell() {
         <AppBar position="static" elevation={0} sx={{ height: 58, flex: "none", background: "var(--surface-header)", color: "var(--text-body)", borderBottom: "1px solid var(--border-subtle)" }}>
           <Toolbar sx={{ minHeight: "58px !important", height: 58, gap: "14px", paddingInline: "24px !important" }}>
             {!desktop && <IconButton aria-label={t("appShell.openNavigation")} onClick={() => setMobileOpen(true)} sx={{ width: 38, height: 38, border: "1px solid var(--border-default)", background: "var(--surface-card)" }}><MenuIcon /></IconButton>}
-            <Box sx={{ flex: 1 }} />
+            <Box sx={{ flex: 1, minWidth: 0 }}>{user?.name && <Greeting name={user.name} />}</Box>
             {user?.companyId && (
               <Select size="small" value={currentLanguage} onChange={(event) => updateCompanyLanguage.mutate(event.target.value)} disabled={!canChangeLanguage || updateCompanyLanguage.isPending} aria-label={t("appShell.currentLanguage")} sx={{ minWidth: { xs: 84, sm: 112 } }}>
                 {supportedLanguages.map((language) => <MenuItem key={language} value={language}>{languageLabels[language]}</MenuItem>)}
@@ -206,7 +208,7 @@ export function AppShell() {
             )}
             {user?.companyId && (
               <IconButton aria-label={t("nav.notifications")} onClick={(event) => setNotificationAnchor(event.currentTarget)} sx={{ width: 38, height: 38, border: "1px solid var(--border-default)", background: "var(--surface-card)" }}>
-                <MuiBadge badgeContent={notifications.data?.unreadCount ?? 0} sx={{ "& .MuiBadge-badge": { minWidth: 17, height: 17, paddingInline: 4, insetInlineEnd: -4, background: "var(--brand)", color: "var(--warm-0)", border: "2px solid var(--surface-card)", fontFamily: "var(--font-mono)", fontSize: 10.5 } }}><Notifications sx={{ width: 19, height: 19 }} /></MuiBadge>
+                <MuiBadge badgeContent={notifications.data?.unreadCount ?? 0} sx={{ "& .MuiBadge-badge": { minWidth: 17, height: 17, paddingInline: "4px", insetInlineEnd: -4, background: "var(--brand)", color: "var(--warm-0)", border: "2px solid var(--surface-card)", fontFamily: "var(--font-mono)", fontSize: 10.5 } }}><Notifications sx={{ width: 19, height: 19 }} /></MuiBadge>
               </IconButton>
             )}
             <Box sx={{ display: "flex", alignItems: "center", gap: "9px", borderInlineStart: "1px solid var(--border-subtle)", paddingInlineStart: "14px" }}>

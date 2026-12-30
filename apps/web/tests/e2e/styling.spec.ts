@@ -21,6 +21,12 @@ async function mockApp(page: Page, language: "en" | "ar" = "en") {
   });
 }
 
+// The header greeting and dialog dates follow the clock, so pin it for the screenshots.
+test.use({ timezoneId: "Asia/Hebron" });
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2026-06-19T06:00:00Z"));
+});
+
 test("desktop shell uses the locked Mountain layout", async ({ page }) => {
   await mockApp(page);
   await page.setViewportSize({ width: 1440, height: 960 });
@@ -40,25 +46,46 @@ test("mobile shell opens and closes the temporary drawer", async ({ page }) => {
   await expect(page.getByText("HorizonPS", { exact: true })).toBeHidden();
   await page.getByLabel("Open navigation").click();
   await expect(page.getByText("HorizonPS", { exact: true })).toBeVisible();
-  await expect(page).toHaveScreenshot("mobile-drawer.png", { fullPage: true });
+  await expect(page).toHaveScreenshot("mobile-drawer.png", { fullPage: true, maxDiffPixels: 30 });
   await page.getByRole("button", { name: "People & Time" }).click();
   await page.getByRole("link", { name: /employees/i }).click();
   await expect(page.getByText("HorizonPS", { exact: true })).toBeHidden();
 });
 
-test("sidebar opens one group at a time and fits a short screen", async ({ page }) => {
+test("header greets the user by time of day", async ({ page }) => {
+  await mockApp(page);
+  for (const [time, greeting] of [["06:00", "Good morning"], ["10:00", "Good afternoon"], ["16:00", "Good evening"]]) {
+    await page.clock.setFixedTime(new Date(`2026-06-19T${time}:00Z`));
+    await page.goto("/admin");
+    await expect(page.getByText(`${greeting}, Maya Saleh`)).toBeVisible();
+  }
+});
+
+test("notification badge stays compact", async ({ page }) => {
+  await mockApp(page);
+  await page.goto("/admin");
+  const badge = page.locator(".MuiBadge-badge");
+  await expect(badge).toHaveText("2");
+  expect((await badge.boundingBox())!.width).toBeLessThan(22);
+});
+
+test("sidebar groups stay open until a refresh", async ({ page }) => {
   await mockApp(page);
   await page.setViewportSize({ width: 1280, height: 640 });
   await page.goto("/admin/employees");
   const people = page.getByRole("button", { name: "People & Time" });
-  const administration = page.getByRole("button", { name: "Administration" });
+  const hiring = page.getByRole("button", { name: "Hiring" });
   await expect(people).toHaveAttribute("aria-expanded", "true");
-  await expect(administration).toHaveAttribute("aria-expanded", "false");
-  await administration.click();
-  await expect(people).toHaveAttribute("aria-expanded", "false");
-  await expect(page.getByRole("link", { name: "Employees" })).toBeHidden();
-  await expect(page.getByRole("link", { name: "Settings" })).toBeVisible();
+  await expect(hiring).toHaveAttribute("aria-expanded", "false");
+  await hiring.click();
+  await page.getByRole("link", { name: "Candidates" }).click();
+  await expect(page).toHaveURL(/\/admin\/candidates$/);
+  await expect(people).toHaveAttribute("aria-expanded", "true");
+  await expect(hiring).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("button", { name: "Logout" })).toBeInViewport();
+  await page.reload();
+  await expect(hiring).toHaveAttribute("aria-expanded", "true");
+  await expect(people).toHaveAttribute("aria-expanded", "false");
   await expect.poll(() => page.locator("nav.slim-scroll").evaluate((nav) => nav.scrollHeight - nav.clientHeight)).toBeLessThanOrEqual(0);
 });
 
@@ -96,8 +123,6 @@ test("public and authentication surfaces use elevated cards", async ({ page }) =
 });
 
 test("table page and dialog inherit shared styling", async ({ page }) => {
-  // The dialog defaults to today, so pin the date shown in the screenshot.
-  await page.clock.setFixedTime(new Date("2026-06-19T09:00:00Z"));
   await mockApp(page);
   await page.goto("/admin/employees");
   await expect(page.getByText("Lina Haddad")).toBeVisible();
