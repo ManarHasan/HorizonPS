@@ -25,10 +25,10 @@ export function SettingsPage() {
   const createDepartment = useMutation({ mutationFn: async (payload: any) => unwrap(await api.post("/company/departments", payload)), onSuccess: () => qc.invalidateQueries() });
   const archiveDepartment = useMutation({ mutationFn: async (id: string) => unwrap(await api.patch(`/company/departments/${id}/archive`)), onSuccess: () => qc.invalidateQueries() });
   const createBranch = useMutation({ mutationFn: async (payload: any) => unwrap(await api.post("/company/branches", payload)), onSuccess: () => qc.invalidateQueries() });
-  const updateBranch = useMutation({ mutationFn: async (payload: any) => unwrap(await api.patch(`/company/branches/${payload.id}`, payload)), onSuccess: () => { setEditingBranch(null); qc.invalidateQueries(); } });
+  const updateBranch = useMutation({ mutationFn: async ({ id, payload }: { id: string; payload: any }) => unwrap(await api.patch(`/company/branches/${id}`, payload)), onSuccess: () => { setEditingBranch(null); qc.invalidateQueries(); } });
   const archiveBranch = useMutation({ mutationFn: async (id: string) => unwrap(await api.patch(`/company/branches/${id}/archive`)), onSuccess: () => qc.invalidateQueries() });
   const createHoliday = useMutation({ mutationFn: async (payload: any) => unwrap(await api.post("/policies/holidays", payload)), onSuccess: () => qc.invalidateQueries() });
-  const updateHoliday = useMutation({ mutationFn: async (payload: any) => unwrap(await api.patch(`/policies/holidays/${payload.id}`, payload)), onSuccess: () => { setEditingHoliday(null); qc.invalidateQueries(); } });
+  const updateHoliday = useMutation({ mutationFn: async ({ id, payload }: { id: string; payload: any }) => unwrap(await api.patch(`/policies/holidays/${id}`, payload)), onSuccess: () => { setEditingHoliday(null); qc.invalidateQueries(); } });
   const archiveHoliday = useMutation({ mutationFn: async (id: string) => unwrap(await api.patch(`/policies/holidays/${id}/archive`)), onSuccess: () => qc.invalidateQueries() });
   const seedHolidays = useMutation({ mutationFn: async (reset: boolean) => unwrap(await api.post("/policies/holidays/seed-palestinian", { year: 2026, reset })), onSuccess: () => qc.invalidateQueries() });
 
@@ -62,15 +62,14 @@ export function SettingsPage() {
     event.currentTarget.reset();
   }
 
-  function branchPayload(form: Record<string, FormDataEntryValue>, existing?: any) {
+  function branchPayload(form: Record<string, FormDataEntryValue>) {
     return {
-      ...existing,
       name: form.name,
       city: form.city,
       address: form.address,
       isPhysicalOffice: form.isPhysicalOffice === "on",
-      latitude: form.latitude ? Number(form.latitude) : undefined,
-      longitude: form.longitude ? Number(form.longitude) : undefined,
+      latitude: form.latitude ? Number(form.latitude) : null,
+      longitude: form.longitude ? Number(form.longitude) : null,
       allowedRadiusMeters: form.allowedRadiusMeters ? Number(form.allowedRadiusMeters) : 150,
       allowedIpCidrs: String(form.allowedIpCidrs ?? "").split(",").map((item) => item.trim()).filter(Boolean),
       wifiHints: String(form.wifiHints ?? "").split(",").map((item) => item.trim()).filter(Boolean),
@@ -81,7 +80,7 @@ export function SettingsPage() {
   function onBranchEditSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget));
-    updateBranch.mutate(branchPayload(form, editingBranch));
+    updateBranch.mutate({ id: editingBranch.id, payload: branchPayload(form) });
   }
 
   function onPolicySubmit(event: FormEvent<HTMLFormElement>) {
@@ -104,9 +103,8 @@ export function SettingsPage() {
     });
   }
 
-  function holidayPayload(form: Record<string, FormDataEntryValue>, existing?: any) {
+  function holidayPayload(form: Record<string, FormDataEntryValue>) {
     return {
-      ...existing,
       date: form.date,
       nameEn: form.nameEn,
       nameAr: form.nameAr,
@@ -128,7 +126,7 @@ export function SettingsPage() {
   function onHolidayEditSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget));
-    updateHoliday.mutate(holidayPayload(form, editingHoliday));
+    updateHoliday.mutate({ id: editingHoliday.id, payload: holidayPayload(form) });
   }
 
   return (

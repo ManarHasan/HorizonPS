@@ -17,10 +17,17 @@ export function EmployeesPage() {
   const departments = useQuery({ queryKey: ["departments"], queryFn: async () => unwrap<any[]>(await api.get("/company/departments")) });
   const branches = useQuery({ queryKey: ["branches"], queryFn: async () => unwrap<any[]>(await api.get("/company/branches")) });
   const save = useMutation({
-    mutationFn: async (payload: any) => {
-      const { agreedDailyHours: _agreedDailyHours, ...rest } = payload;
-      const body = { ...rest, departmentId: payload.departmentId || undefined, managerId: payload.managerId || undefined, branchId: payload.branchId || undefined };
-      return payload.id ? unwrap(await api.patch(`/employees/${payload.id}`, body)) : unwrap(await api.post("/employees", body));
+    mutationFn: async ({ id, form }: { id?: string; form: Record<string, FormDataEntryValue> }) => {
+      const { agreedDailyHours, ...rest } = form;
+      const body = {
+        ...rest,
+        agreedDailyMinutes: Math.round(Number(agreedDailyHours || 8) * 60),
+        // null clears the link when "none" is chosen; leaving the field out would keep the old one.
+        departmentId: form.departmentId || null,
+        managerId: form.managerId || null,
+        branchId: form.branchId || null
+      };
+      return id ? unwrap(await api.patch(`/employees/${id}`, body)) : unwrap(await api.post("/employees", body));
     },
     onSuccess: () => { setEditing(null); qc.invalidateQueries(); }
   });
@@ -31,11 +38,7 @@ export function EmployeesPage() {
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = Object.fromEntries(new FormData(event.currentTarget));
-    save.mutate({
-      ...editing,
-      ...form,
-      agreedDailyMinutes: Math.round(Number(form.agreedDailyHours || 8) * 60)
-    });
+    save.mutate({ id: editing?.id, form });
   }
 
   return (
