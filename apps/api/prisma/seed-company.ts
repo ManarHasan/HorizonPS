@@ -291,9 +291,9 @@ async function main() {
     return;
   }
   const password = process.env.SEED_PASSWORD ?? "";
-  if (password.length < 12 || password === "Password123!") {
-    throw new Error("Set SEED_PASSWORD to a private password of at least 12 characters. The default one is public.");
-  }
+  if (!password) throw new Error("SEED_PASSWORD is missing or empty. Set it to a private password of at least 12 characters.");
+  if (password === "Password123!") throw new Error("SEED_PASSWORD is the public default password. Choose a different one.");
+  if (password.length < 12) throw new Error(`SEED_PASSWORD has ${password.length} characters. It needs at least 12.`);
   execFileSync(process.execPath, ["--import", "tsx", join(__dirname, "seed.ts")], { stdio: "inherit" });
   const passwordHash = await hash(password, 12);
   const counts = await prisma.$transaction((tx) => seed(tx, passwordHash), { timeout: 120_000, maxWait: 20_000 });
