@@ -76,7 +76,7 @@ export const ar = {
     password: "كلمة المرور",
     signIn: "تسجيل الدخول",
     forgotPassword: "نسيت كلمة المرور؟",
-    demoUsers: "مستخدمو التجربة: platform@horizonps.local, owner@horizonps.local, manager@horizonps.local, employee@horizonps.local.",
+    demoUsers: "مستخدمو التجربة: owner@horizonps.local, manager@horizonps.local, employee@horizonps.local. يرجى عدم إدخال بيانات شخصية حقيقية.",
     resetPassword: "إعادة تعيين كلمة المرور",
     resetReady: "إذا كان الحساب موجودا، فستكون تعليمات إعادة التعيين جاهزة.",
     developmentLink: "رابط التطوير: {{link}}",

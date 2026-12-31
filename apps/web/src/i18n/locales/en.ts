@@ -76,7 +76,7 @@ export const en = {
     password: "Password",
     signIn: "Sign in",
     forgotPassword: "Forgot password?",
-    demoUsers: "Demo users: platform@horizonps.local, owner@horizonps.local, manager@horizonps.local, employee@horizonps.local.",
+    demoUsers: "Demo users: owner@horizonps.local, manager@horizonps.local, employee@horizonps.local. Please do not enter real personal data.",
     resetPassword: "Reset Password",
     resetReady: "If the account exists, reset instructions are ready.",
     developmentLink: "Development link: {{link}}",
