@@ -1,4 +1,4 @@
-# Dev server for Railway: the API also serves the web app, with AI review (and so Redis) left out.
+# Free-hosted dev server (render.yaml): the API also serves the web app, with AI review (and so Redis) left out.
 FROM node:22-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -11,4 +11,4 @@ ENV VITE_AI_ENABLED=false VITE_DEMO_LOGIN=false
 RUN npm run prisma:generate && npm run build
 # Dates are stored as the server's local midnight, so the server runs in the company's time zone.
 ENV NODE_ENV=production TZ=Asia/Jerusalem AI_ENABLED=false WEB_DIST_DIR=apps/web/dist
-CMD ["node", "apps/api/dist/main.js"]
+CMD ["sh", "apps/api/start-hosted.sh"]

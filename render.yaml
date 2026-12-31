@@ -1,0 +1,19 @@
+# Free dev server on Render, with the database on Neon. See docs/dev-server.md.
+services:
+  - type: web
+    name: horizonps-dev
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: feat/demo-deployment
+    dockerfilePath: ./Dockerfile.hosted
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: SEED_PASSWORD
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
