@@ -1,6 +1,5 @@
-import { BullModule } from "@nestjs/bullmq";
 import { Module } from "@nestjs/common";
-import { ConfigModule, ConfigService } from "@nestjs/config";
+import { ConditionalModule, ConfigModule } from "@nestjs/config";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { AiModule } from "./modules/ai/ai.module";
@@ -30,13 +29,6 @@ import { RolesGuard } from "./shared/roles.guard";
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
-    BullModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        connection: { url: config.getOrThrow<string>("REDIS_URL") }
-      })
-    }),
     PrismaModule,
     HealthModule,
     AuthModule,
@@ -49,7 +41,8 @@ import { RolesGuard } from "./shared/roles.guard";
     LeavesModule,
     JobsModule,
     CandidatesModule,
-    AiModule,
+    // AI_ENABLED=false leaves out AI review and its Redis queue.
+    ConditionalModule.registerWhen(AiModule, "AI_ENABLED", { debug: false }),
     NotificationsModule,
     PayrollModule,
     PoliciesModule,

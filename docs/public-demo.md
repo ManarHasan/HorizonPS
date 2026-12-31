@@ -30,7 +30,7 @@ Set `POSTGRES_PASSWORD` before the first start. Changing it later has no effect 
 - Every `docker compose up`, and every `DEMO_RESET_SECONDS` (24 hours by default), wipes the database and uploads and re-seeds them.
 - Owner, manager and employee logins work. The platform admin is disabled because the seeded password is public.
 - Creating invites is blocked, and login, password reset and job applications are rate limited.
-- Candidate AI reviews use the built-in keyword-matching fallback, as no Ollama model runs.
+- AI review is off (`AI_ENABLED=false`), so neither Redis nor Ollama runs.
 
 ## Operate
 

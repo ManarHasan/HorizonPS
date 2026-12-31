@@ -41,6 +41,8 @@ services:
     build:
       context: ../..
       dockerfile: apps/web/Dockerfile
+      args:
+        VITE_AI_ENABLED: "false"
     restart: unless-stopped
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
@@ -59,24 +61,14 @@ services:
       PORT: "3000"
       WEB_ORIGIN: https://${DEMO_DOMAIN}
       DATABASE_URL: postgresql://hrms:${POSTGRES_PASSWORD}@postgres:5432/hrms_demo?schema=public
-      REDIS_URL: redis://redis:6379
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set in infra/demo/.env}
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:?set in infra/demo/.env}
-      # Required by env validation, but the API stores files on local disk.
-      MINIO_ENDPOINT: unused
-      MINIO_ACCESS_KEY: unused
-      MINIO_SECRET_KEY: unused
-      MINIO_BUCKET: unused
-      # No model in the demo: candidate reviews use the keyword-matching fallback.
-      AI_BASE_URL: http://127.0.0.1:11434
-      AI_MODEL: demo-fallback
+      AI_ENABLED: "false"
     volumes:
       - uploads:/app/uploads
     depends_on:
       demo-init:
         condition: service_completed_successfully
-      redis:
-        condition: service_healthy
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -119,16 +111,6 @@ services:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U hrms -d hrms_demo"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-    logging: *logging
-
-  redis:
-    image: redis:7-alpine
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 12

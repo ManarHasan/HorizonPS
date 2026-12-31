@@ -6,8 +6,7 @@ import { useParams } from "react-router-dom";
 import { DataPanel } from "../components/data-panel";
 import { api, unwrap } from "../api/client";
 import { useEnumLabel } from "../i18n/translation";
-
-const stages = ["APPLIED", "AI_REVIEWED", "SHORTLISTED", "PHONE_SCREEN", "TECHNICAL_INTERVIEW", "FINAL_INTERVIEW", "OFFER", "HIRED", "REJECTED"];
+import { aiEnabled, candidateStages } from "../features";
 
 export function CandidateDetailPage() {
   const { i18n, t } = useTranslation();
@@ -75,7 +74,7 @@ export function CandidateDetailPage() {
       <DataPanel title={t("candidates.pipeline")} action={<Button variant="contained" disabled={candidate?.stage === "HIRED"} onClick={() => hire.mutate()}>{t("candidates.hireCandidate")}</Button>}>
         <Stack direction={{ xs: "column", md: "row" }} spacing={1}>
           <TextField label={t("candidates.stage")} select size="small" value={candidate?.stage ?? ""} onChange={(event) => move.mutate(event.target.value)} sx={{ minWidth: 260 }}>
-            {stages.map((stage) => <MenuItem key={stage} value={stage}>{enumLabel(stage)}</MenuItem>)}
+            {candidateStages.map((stage) => <MenuItem key={stage} value={stage}>{enumLabel(stage)}</MenuItem>)}
           </TextField>
           <Button color="error" variant="outlined" onClick={() => setRejecting(true)}>{t("candidates.rejectWithReason")}</Button>
         </Stack>
@@ -95,7 +94,7 @@ export function CandidateDetailPage() {
         </Table>
       </DataPanel>
 
-      <DataPanel title={t("candidates.aiReview")} action={<Button variant="outlined" onClick={() => ai.mutate()}>{t("candidates.regenerate")}</Button>}>
+      {aiEnabled && <DataPanel title={t("candidates.aiReview")} action={<Button variant="outlined" onClick={() => ai.mutate()}>{t("candidates.regenerate")}</Button>}>
         <Stack spacing={1.5}>
           <Stack direction={{ xs: "column", md: "row" }} spacing={1} sx={{ alignItems: { md: "center" } }}>
             <Typography variant="h5" sx={{ fontWeight: 900 }}>{t("candidates.score", { score: review?.score ?? "-" })}</Typography>
@@ -123,7 +122,7 @@ export function CandidateDetailPage() {
             </Stack>
           )}
         </Stack>
-      </DataPanel>
+      </DataPanel>}
 
       <DataPanel title={t("candidates.notes")}>
         <Stack component="form" direction={{ xs: "column", md: "row" }} spacing={1} onSubmit={onNoteSubmit} sx={{ mb: 2 }}>

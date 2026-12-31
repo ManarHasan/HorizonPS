@@ -6,7 +6,7 @@ import { palestinianHolidayDefaults, palestinianLaborPolicyDefaults } from "../s
 const prisma = new PrismaClient();
 
 async function main() {
-  const passwordHash = await hash("Password123!", 12);
+  const passwordHash = await hash(process.env.SEED_PASSWORD || "Password123!", 12);
 
   const platformAdmin = await prisma.user.upsert({
     where: { email: "platform@horizonps.local" },
@@ -394,8 +394,7 @@ async function main() {
     data: {
       actorUserId: platformAdmin.id,
       action: "SEED_COMPLETED",
-      entityType: "System",
-      metadata: { demoPassword: "Password123!" }
+      entityType: "System"
     }
   });
 }

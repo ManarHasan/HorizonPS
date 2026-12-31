@@ -3,6 +3,7 @@ import { FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { Link as RouterLink } from "react-router-dom";
+import { demoLogin } from "../features";
 import { useAuth } from "../state/auth";
 
 export function LoginPage() {
@@ -30,13 +31,13 @@ export function LoginPage() {
           <Typography variant="h4" sx={{ fontWeight: 900 }}>{t("auth.product")}</Typography>
           <Typography color="text.secondary">{t("auth.signInSubtitle")}</Typography>
           {error && <Alert severity="error">{error}</Alert>}
-          <TextField name="email" label={t("common.email")} defaultValue="owner@horizonps.local" required />
-          <TextField name="password" label={t("auth.password")} type="password" defaultValue="Password123!" required />
+          <TextField name="email" label={t("common.email")} defaultValue={demoLogin ? "owner@horizonps.local" : ""} required />
+          <TextField name="password" label={t("auth.password")} type="password" defaultValue={demoLogin ? "Password123!" : ""} required />
           <Button type="submit" variant="contained">{t("auth.signIn")}</Button>
           <Link component={RouterLink} to="/forgot-password" underline="hover">{t("auth.forgotPassword")}</Link>
-          <Typography variant="caption" color="text.secondary">
+          {demoLogin && <Typography variant="caption" color="text.secondary">
             {t("auth.demoUsers")}
-          </Typography>
+          </Typography>}
         </Stack>
       </Paper>
     </Box>

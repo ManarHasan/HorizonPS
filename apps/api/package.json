@@ -12,6 +12,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
+    "deploy:prepare": "prisma migrate deploy && tsx prisma/seed-company.ts",
     "db:verify-seed": "tsx prisma/verify-seed.ts"
   },
   "dependencies": {

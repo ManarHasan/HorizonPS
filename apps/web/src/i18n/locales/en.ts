@@ -127,7 +127,8 @@ export const en = {
     openJobs: "Open jobs",
     candidates: "Candidates",
     operationalFocus: "Operational focus",
-    operationalFocusBody: "Manage the daily HR loop from employees, attendance, leave, reports, jobs, candidates, and AI-assisted review."
+    operationalFocusBody: "Manage the daily HR loop from employees, attendance, leave, reports, jobs, candidates, and AI-assisted review.",
+    operationalFocusBodyNoAi: "Manage the daily HR loop from employees, attendance, leave, reports, jobs, and candidates."
   },
   settings: {
     title: "Settings",

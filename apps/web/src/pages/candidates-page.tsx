@@ -6,8 +6,7 @@ import { DataPanel } from "../components/data-panel";
 import { api, unwrap } from "../api/client";
 import { useMemo, useState } from "react";
 import { useEnumLabel } from "../i18n/translation";
-
-const stages = ["APPLIED", "AI_REVIEWED", "SHORTLISTED", "PHONE_SCREEN", "TECHNICAL_INTERVIEW", "FINAL_INTERVIEW", "OFFER", "HIRED", "REJECTED"];
+import { aiEnabled, candidateStages } from "../features";
 
 export function CandidatesPage() {
   const { t } = useTranslation();
@@ -32,7 +31,7 @@ export function CandidatesPage() {
           <TextField size="small" label={t("common.search")} value={search} onChange={(event) => setSearch(event.target.value)} />
           <TextField size="small" label={t("candidates.stage")} select value={stage} onChange={(event) => setStage(event.target.value)} sx={{ minWidth: 220 }}>
             <MenuItem value="">{t("candidates.allStages")}</MenuItem>
-            {stages.map((item) => <MenuItem key={item} value={item}>{enumLabel(item)}</MenuItem>)}
+            {candidateStages.map((item) => <MenuItem key={item} value={item}>{enumLabel(item)}</MenuItem>)}
           </TextField>
           <TextField size="small" label={t("common.job")} select value={jobId} onChange={(event) => setJobId(event.target.value)} sx={{ minWidth: 260 }}>
             <MenuItem value="">{t("candidates.allJobs")}</MenuItem>
@@ -42,7 +41,7 @@ export function CandidatesPage() {
       </DataPanel>
       <DataPanel title={t("candidates.pipeline")}>
         <Table size="small">
-          <TableHead><TableRow><TableCell>{t("common.name")}</TableCell><TableCell>{t("common.email")}</TableCell><TableCell>{t("common.job")}</TableCell><TableCell>{t("candidates.stage")}</TableCell><TableCell>{t("candidates.notes")}</TableCell><TableCell>{t("candidates.aiScore")}</TableCell><TableCell /></TableRow></TableHead>
+          <TableHead><TableRow><TableCell>{t("common.name")}</TableCell><TableCell>{t("common.email")}</TableCell><TableCell>{t("common.job")}</TableCell><TableCell>{t("candidates.stage")}</TableCell><TableCell>{t("candidates.notes")}</TableCell>{aiEnabled && <TableCell>{t("candidates.aiScore")}</TableCell>}<TableCell /></TableRow></TableHead>
           <TableBody>
             {(query.data ?? []).map((row) => (
               <TableRow key={row.id}>
@@ -51,7 +50,7 @@ export function CandidatesPage() {
                 <TableCell>{row.job?.title}</TableCell>
                 <TableCell><Chip size="small" label={enumLabel(row.stage)} /></TableCell>
                 <TableCell>{row._count?.notes ?? 0}</TableCell>
-                <TableCell>{row.aiReviews?.[0]?.score ?? "-"}</TableCell>
+                {aiEnabled && <TableCell>{row.aiReviews?.[0]?.score ?? "-"}</TableCell>}
                 <TableCell><Button component={Link} to={`/admin/candidates/${row.id}`} size="small">{t("common.open")}</Button></TableCell>
               </TableRow>
             ))}

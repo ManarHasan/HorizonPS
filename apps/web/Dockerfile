@@ -8,6 +8,8 @@ RUN npm install
 FROM deps AS build
 WORKDIR /app
 COPY . .
+ARG VITE_AI_ENABLED=true
+ENV VITE_AI_ENABLED=$VITE_AI_ENABLED
 RUN npm run build -w @horizonps/shared && npm run build -w @horizonps/web
 
 FROM nginx:1.27-alpine

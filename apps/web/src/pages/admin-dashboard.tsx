@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { DataPanel } from "../components/data-panel";
 import { StatGrid } from "../components/stat-grid";
 import { api, unwrap, unwrapPage } from "../api/client";
+import { aiEnabled } from "../features";
 
 export function AdminDashboard() {
   const { t } = useTranslation();
@@ -21,7 +22,7 @@ export function AdminDashboard() {
       ]} />
       <DataPanel title={t("dashboard.operationalFocus")}>
         <Typography color="text.secondary">
-          {t("dashboard.operationalFocusBody")}
+          {t(aiEnabled ? "dashboard.operationalFocusBody" : "dashboard.operationalFocusBodyNoAi")}
         </Typography>
       </DataPanel>
     </Stack>

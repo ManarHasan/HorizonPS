@@ -18,6 +18,9 @@ The project uses separate env examples for local development, Docker Compose, an
 | `PORT` | Yes | No | API port, default `3000`. |
 | `WEB_ORIGIN` | Yes | No | Browser origin allowed by CORS. |
 | `DATABASE_URL` | Yes | Yes | Use `localhost` locally and `postgres` in Compose. |
+| `AI_ENABLED` | No | No | Default `true`. `false` leaves out AI review and makes `REDIS_URL`, `AI_BASE_URL` and `AI_MODEL` optional. |
+| `WEB_DIST_DIR` | No | No | When set, the API also serves the built web app from this folder. |
+| `SEED_PASSWORD` | No | Yes | Password for seeded users. Defaults to the public demo password. Required by `deploy:prepare`. |
 | `REDIS_URL` | Yes | No | Use `localhost` locally and `redis` in Compose. |
 | `JWT_ACCESS_SECRET` | Yes | Yes | Use a long random value outside local dev. |
 | `JWT_REFRESH_SECRET` | Yes | Yes | Must differ from access secret. |
@@ -36,6 +39,8 @@ The project uses separate env examples for local development, Docker Compose, an
 | Variable | Required | Secret | Notes |
 | --- | --- | --- | --- |
 | `VITE_API_BASE_URL` | Yes | No | Public browser value. Use `/api/v1` behind reverse proxy. |
+| `VITE_AI_ENABLED` | No | No | `false` hides AI review. Set it together with `AI_ENABLED`. |
+| `VITE_DEMO_LOGIN` | No | No | `false` stops the login page from showing and prefilling demo users. |
 
 ## Rules
 

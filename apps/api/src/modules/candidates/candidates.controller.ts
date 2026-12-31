@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Get, Param, Patch, Post, Query, UploadedFile, UseInterceptors } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Get, Optional, Param, Patch, Post, Query, UploadedFile, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Throttle } from "@nestjs/throttler";
@@ -128,7 +128,7 @@ async function cleanupUploadedFile(file?: Pick<Express.Multer.File, "path">) {
 export class CandidatesController {
   constructor(
     private readonly prisma: PrismaService,
-    @InjectQueue("ai-candidate-review") private readonly aiQueue: Queue,
+    @Optional() @InjectQueue("ai-candidate-review") private readonly aiQueue: Queue | undefined,
     private readonly notifications: NotificationsService
   ) {}
 
@@ -243,7 +243,7 @@ export class CandidatesController {
         include: { job: { include: { department: { include: { manager: { include: { account: true } } } } } } }
       });
       await this.notifications.notifyCandidateApplied(notificationCandidate);
-      await this.aiQueue.add("review-candidate", { candidateId: candidate.id });
+      await this.aiQueue?.add("review-candidate", { candidateId: candidate.id });
       return { data: candidate };
     } catch (error) {
       if (!fileAttachedToCandidate) await cleanupUploadedFile(file);
