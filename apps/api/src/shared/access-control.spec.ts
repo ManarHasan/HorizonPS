@@ -1,5 +1,5 @@
 import { UserRole } from "@prisma/client";
-import { managerCandidateScope, managerEmployeeScope, requireCompanyUser } from "./access-control";
+import { managerCandidateScope, managerEmployeeScope, managerOrSelfScope, requireCompanyUser } from "./access-control";
 import { RequestUser } from "./current-user";
 
 const baseUser: RequestUser = {
@@ -24,5 +24,10 @@ describe("access-control helpers", () => {
   it("scopes manager candidate access through managed departments", () => {
     expect(managerCandidateScope(baseUser)).toEqual({ job: { department: { managerId: "employee-1" } } });
     expect(managerCandidateScope({ ...baseUser, role: UserRole.OWNER })).toEqual({});
+  });
+
+  it("lets managers read their own records as well as their direct reports", () => {
+    expect(managerOrSelfScope(baseUser, "employee-1")).toEqual({});
+    expect(managerOrSelfScope(baseUser, "employee-2")).toEqual({ managerId: "employee-1" });
   });
 });

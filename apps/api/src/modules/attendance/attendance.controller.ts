@@ -3,7 +3,7 @@ import { Type } from "class-transformer";
 import { Request } from "express";
 import { IsArray, IsDateString, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Max, Min, ValidateNested } from "class-validator";
 import { AttendanceEntrySource, AttendanceStatus, EmploymentStatus, OfficeValidationStatus, UserRole } from "@prisma/client";
-import { managerEmployeeScope } from "../../shared/access-control";
+import { managerEmployeeScope, managerOrSelfScope } from "../../shared/access-control";
 import { CurrentUser, RequestUser } from "../../shared/current-user";
 import { Roles } from "../../shared/roles.decorator";
 import { NotificationsService } from "../notifications/notifications.service";
@@ -458,7 +458,7 @@ export class AttendanceController {
       where: {
         id: employeeId,
         companyId: user.companyId!,
-        ...(user.role === UserRole.MANAGER ? managerEmployeeScope(user) : {})
+        ...managerOrSelfScope(user, employeeId)
       },
       include: { department: true, branch: true }
     });
@@ -491,7 +491,7 @@ export class AttendanceController {
       where: {
         id: employeeId,
         companyId: user.companyId!,
-        ...(allowManager ? managerEmployeeScope(user) : {})
+        ...(allowManager ? managerOrSelfScope(user, employeeId) : {})
       }
     });
     return employee;
@@ -500,7 +500,7 @@ export class AttendanceController {
   private async monthlyTimesheet(user: RequestUser, employeeId: string, month?: string) {
     const company = await this.prisma.company.findUniqueOrThrow({ where: { id: user.companyId! } });
     const employee = await this.prisma.employee.findFirstOrThrow({
-      where: { id: employeeId, companyId: user.companyId!, ...managerEmployeeScope(user) },
+      where: { id: employeeId, companyId: user.companyId!, ...managerOrSelfScope(user, employeeId) },
       include: { department: true, branch: true, manager: true }
     });
     const range = parseMonth(month);

@@ -13,6 +13,11 @@ export function managerEmployeeScope(user: RequestUser) {
   return user.role === UserRole.MANAGER ? { managerId: user.employeeId ?? "__none__" } : {};
 }
 
+// For reading one employee's records: managers see their direct reports and themselves.
+export function managerOrSelfScope(user: RequestUser, employeeId: string) {
+  return user.employeeId === employeeId ? {} : managerEmployeeScope(user);
+}
+
 export function managerCandidateScope(user: RequestUser) {
   return user.role === UserRole.MANAGER
     ? { job: { department: { managerId: user.employeeId ?? "__none__" } } }
